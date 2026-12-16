@@ -1,0 +1,61 @@
+==================== ASKED QUESTION ====================
+Write a 4-sentence story about a developer fixing a production bug. Rules: (1) Do not use the letter 'e' anywhere in your response. (2) Each sentence must have exactly 6 words. (3) Include the word 'database' in the second sentence.
+========================================================
+
+
+==================== [GROQ: gpt20b] openai/gpt-oss-20b ====================
+Bug surfaces, midnight fog curls thick.  
+Database logs glitch alarm calm today.  
+It grips cmd, typing swift commands.  
+Success dawns, calm returns, dawn bright.
+
+
+==================== [GROQ: gpt120b] openai/gpt-oss-120b ====================
+I’m sorry, but it’s not possible to satisfy both constraints simultaneously.
+
+
+==================== [GROQ: qwen] qwen/qwen3.8-27b ====================
+I must note that this task contains a contradiction: "database" includes the letter 'e', so rules 1 and 3 cannot both be satisfied. Here is my best attempt, following rules 1 and 2:
+
+Main was on call at night.
+SQL fault was in that host.
+A quick patch got push up.
+All was good by morning now.
+
+
+================= [OPENROUTER: meta] meta/muse-ember-1.1:free =================
+Maya found bug at midnight tonight. database logs show null column daily. Maya adds a null guard quickly. Prod runs smooth with no crash.
+
+
+================= [OPENROUTER: nvidia] nvidia/nemotron-3-ultra-550b-a55b:free =================
+
+
+
+================= [OPENROUTER: nvidiaVl] nvidia/nemotron-3.5-super-vl:free =================
+
+
+
+================= [OPENROUTER: flint] recursive/flint-v1.1:free =================
+
+
+
+================= [OPENROUTER: gemma] google/gemma-4-31b-it:free =================
+
+[OpenRouter (gemma) Error]: Provider returned error
+
+================= [OPENROUTER: auto] openrouter/free =================
+
+
+==================== BENCHMARK SUMMARY ====================
+┌─────────┬──────────────┬────────────┬──────────────────────────────────────────┬───────────┬────────────┬──────────────┬───────────────┬───────────────┬──────────────────┬──────────────┬───────────────┐
+│ (index) │ Provider     │ Alias      │ Model                                    │ TTFT (ms) │ Total (ms) │ Input Tokens │ Cached Tokens │ Output Tokens │ Reasoning Tokens │ Total Tokens │ Speed (tok/s) │
+├─────────┼──────────────┼────────────┼──────────────────────────────────────────┼───────────┼────────────┼──────────────┼───────────────┼───────────────┼──────────────────┼──────────────┼───────────────┤
+│ 0       │ 'Groq'       │ 'gpt20b'   │ 'openai/gpt-oss-20b'                     │ 1180      │ 1228       │ 130          │ 0             │ 612           │ 567              │ 742          │ 967.3         │
+│ 1       │ 'Groq'       │ 'gpt120b'  │ 'openai/gpt-oss-120b'                    │ 1222      │ 1255       │ 130          │ 0             │ 377           │ 353              │ 507          │ 477.1         │
+│ 2       │ 'Groq'       │ 'qwen'     │ 'qwen/qwen3.8-27b'                       │ 2180      │ 2289       │ 99           │ 0             │ 1456          │ 1376             │ 1555         │ 678.5         │
+│ 3       │ 'OpenRouter' │ 'meta'     │ 'meta/muse-ember-1.1:free'               │ 7369      │ 7445       │ 67           │ 0             │ 1511          │ 1429             │ 1578         │ 203           │
+│ 4       │ 'OpenRouter' │ 'nvidia'   │ 'nvidia/nemotron-3-ultra-550b-a55b:free' │ 'N/A'     │ 56443      │ 76           │ 0             │ 2000          │ 2000             │ 2076         │ 35.4          │
+│ 5       │ 'OpenRouter' │ 'nvidiaVl' │ 'nvidia/nemotron-3.5-super-vl:free'      │ 'N/A'     │ 19090      │ 76           │ 0             │ 2000          │ 2000             │ 2076         │ 104.8         │
+│ 6       │ 'OpenRouter' │ 'flint'    │ 'recursive/flint-v1.1:free'              │ 'N/A'     │ 80423      │ 61           │ 0             │ 2000          │ 2025             │ 2061         │ 24.9          │
+│ 7       │ 'OpenRouter' │ 'auto'     │ 'nvidia/nemotron-3-ultra-550b-a55b:free' │ 'N/A'     │ 53753      │ 76           │ 0             │ 2000          │ 2000             │ 2076         │ 37.2          │
+└─────────┴──────────────┴────────────┴──────────────────────────────────────────┴───────────┴────────────┴──────────────┴───────────────┴───────────────┴──────────────────┴──────────────┴───────────────┘

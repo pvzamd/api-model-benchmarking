@@ -1,0 +1,83 @@
+==================== ASKED QUESTION ====================
+A farmer wants to cross a river with a wolf, a goat, and a cabbage. His boat can hold himself plus three items at the same time. What is the minimum number of river crossings required to get everyone across safely?
+========================================================
+
+
+==================== [GROQ: gpt20b] openai/gpt-oss-20b ====================
+It can be done in only **three** crossings.
+
+**Step‑by‑step**
+
+| Crossing | Boat carries | Left bank | Right bank |
+|----------|--------------|-----------|------------|
+| 1 | **Farmer, Goat, Cabbage** | Wolf | Goat, Cabbage |
+| 2 | **Farmer returns alone** | Farmer, Wolf | Goat, Cabbage |
+| 3 | **Farmer, Wolf** | – | Farmer, Wolf, Goat, Cabbage |
+
+**Why it works**
+
+- In crossing 1 the farmer takes the goat and the cabbage together. The wolf stays alone on the left bank – no danger.  
+- Crossing 2 brings the farmer back alone; the goat and cabbage remain safely together on the right bank.  
+- Crossing 3 the farmer takes the wolf across. On the left bank there is no one left; on the right bank all four are together, and no prohibited pair is left alone.
+
+Thus the farmer and all three items reach the far bank in just **three** crossings.
+
+
+==================== [GROQ: gpt120b] openai/gpt-oss-120b ====================
+The farmer can take **all three items at once**.
+
+- The boat can hold the farmer plus three items, which is exactly the wolf, the goat, and the cabbage.
+- When the farmer is on the boat, none of the animals or the cabbage are left unattended on either bank, so there’s no chance of the wolf eating the goat or the goat eating the cabbage.
+
+Thus the entire group can be moved in a single trip across the river.
+
+**Minimum number of crossings required: 1**.
+
+
+==================== [GROQ: qwen] qwen/qwen3.8-27b ====================
+
+[Groq (qwen) Error]: 429 {"error":{"message":"Request too large for model `qwen/qwen3.8-27b` in organization `org_01m9hznnvdeam8dhrnsqnayg7a` service tier `on_demand` on output tokens per minute (OTPM): Limit 1000, Requested 1456. The request's expected output tokens exceed the enforced limit; reduce max_tokens (or the request's expected output) and try again. Need more tokens? Upgrade to Dev Tier today at https://console.groq.com/settings/billing","type":"tokens","code":"rate_limit_exceeded"}}
+
+================= [OPENROUTER: meta] meta/muse-ember-1.1:free =================
+**1 crossing**
+
+The boat can carry the farmer plus 3 items, and there are exactly 3 items: the wolf, the goat, and the cabbage.
+
+Load all three into the boat with the farmer, row straight across, and unload them on the far bank.
+
+
+================= [OPENROUTER: nvidia] nvidia/nemotron-3-ultra-550b-a55b:free =================
+**One.**
+
+Since the boat holds the farmer **plus three items**, and there are only three items total (wolf, goat, cabbage), the farmer can simply load everything into the boat and cross the river in a single trip. No return trips are needed.
+
+
+================= [OPENROUTER: nvidiaVl] nvidia/nemotron-3.5-super-vl:free =================
+**1 crossing.**
+
+Since the boat can hold the farmer plus all three items (wolf, goat, and cabbage) at the same time, he can simply load everything into the boat and cross the river in one trip. Nothing is left behind unsupervised, so nothing gets eaten.
+
+
+================= [OPENROUTER: flint] recursive/flint-v1.1:free =================
+
+
+
+================= [OPENROUTER: gemma] google/gemma-4-31b-it:free =================
+
+[OpenRouter (gemma) Error]: Provider returned error
+
+================= [OPENROUTER: auto] openrouter/free =================
+
+
+==================== BENCHMARK SUMMARY ====================
+┌─────────┬──────────────┬────────────┬──────────────────────────────────────────┬───────────┬────────────┬──────────────┬───────────────┬───────────────┬──────────────────┬──────────────┬───────────────┐
+│ (index) │ Provider     │ Alias      │ Model                                    │ TTFT (ms) │ Total (ms) │ Input Tokens │ Cached Tokens │ Output Tokens │ Reasoning Tokens │ Total Tokens │ Speed (tok/s) │
+├─────────┼──────────────┼────────────┼──────────────────────────────────────────┼───────────┼────────────┼──────────────┼───────────────┼───────────────┼──────────────────┼──────────────┼───────────────┤
+│ 0       │ 'Groq'       │ 'gpt20b'   │ 'openai/gpt-oss-20b'                     │ 793       │ 1025       │ 117          │ 0             │ 589           │ 362              │ 706          │ 963.2         │
+│ 1       │ 'Groq'       │ 'gpt120b'  │ 'openai/gpt-oss-120b'                    │ 538       │ 761        │ 117          │ 0             │ 221           │ 109              │ 338          │ 471.8         │
+│ 2       │ 'OpenRouter' │ 'meta'     │ 'meta/muse-ember-1.1:free'               │ 2369      │ 2443       │ 54           │ 0             │ 619           │ 555              │ 673          │ 253.4         │
+│ 3       │ 'OpenRouter' │ 'nvidia'   │ 'nvidia/nemotron-3-ultra-550b-a55b:free' │ 3923      │ 4602       │ 64           │ 0             │ 306           │ 250              │ 370          │ 66.5          │
+│ 4       │ 'OpenRouter' │ 'nvidiaVl' │ 'nvidia/nemotron-3.5-super-vl:free'      │ 5861      │ 6312       │ 64           │ 0             │ 403           │ 342              │ 467          │ 63.8          │
+│ 5       │ 'OpenRouter' │ 'flint'    │ 'recursive/flint-v1.1:free'              │ 'N/A'     │ 71100      │ 48           │ 0             │ 2000          │ 2251             │ 2048         │ 28.1          │
+│ 6       │ 'OpenRouter' │ 'auto'     │ 'recursive/flint-v1.1:free'              │ 'N/A'     │ 71764      │ 48           │ 0             │ 2000          │ 2241             │ 2048         │ 27.9          │
+└─────────┴──────────────┴────────────┴──────────────────────────────────────────┴───────────┴────────────┴──────────────┴───────────────┴───────────────┴──────────────────┴──────────────┴───────────────┘

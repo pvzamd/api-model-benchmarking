@@ -1,0 +1,28 @@
+==================== ASKED QUESTION ====================
+A farmer wants to cross a river with a wolf, a goat, and a cabbage. His boat can hold himself plus three items at the same time. What is the minimum number of river crossings required to get everyone across safely?
+========================================================
+
+
+=================== [GEMINI: hydrogen] gemini-4-hydrogen ===================
+The minimum number of river crossings required is **1**. 
+
+Since the boat can hold the farmer plus three items at the same time, he can simply load the wolf, the goat, and the cabbage into the boat together and cross the river in a single trip.
+
+
+=================== [GEMINI: flash] gemini-3.8-flash ===================
+
+[Gemini (flash) Error]: {"error":{"message":"{\n  \"error\": {\n    \"code\": 503,\n    \"message\": \"This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.\",\n    \"status\": \"UNAVAILABLE\"\n  }\n}\n","code":503,"status":"Service Unavailable"}}
+
+=================== [GEMINI: flashlite] gemini-3.5-flash-lite ===================
+The minimum number of river crossings required is **1**. 
+
+Here is why: 
+The farmer's boat can hold himself **plus three items** at the same time. Since the farmer only has a wolf, a goat, and a cabbage (three items), he can simply put all of them in the boat with him and cross the river in a single trip.
+
+==================== BENCHMARK SUMMARY ====================
+┌─────────┬──────────┬─────────────┬─────────────────────────┬───────────┬────────────┬──────────────┬───────────────┬───────────────┬──────────────────┬──────────────┬───────────────┐
+│ (index) │ Provider │ Alias       │ Model                   │ TTFT (ms) │ Total (ms) │ Input Tokens │ Cached Tokens │ Output Tokens │ Reasoning Tokens │ Total Tokens │ Speed (tok/s) │
+├─────────┼──────────┼─────────────┼─────────────────────────┼───────────┼────────────┼──────────────┼───────────────┼───────────────┼──────────────────┼──────────────┼───────────────┤
+│ 0       │ 'Gemini' │ 'hydrogen'  │ 'gemini-4-hydrogen'     │ 2131      │ 2136       │ 80           │ 0             │ 55            │ 172              │ 307          │ 25.7          │
+│ 1       │ 'Gemini' │ 'flashlite' │ 'gemini-3.5-flash-lite' │ 869       │ 1393       │ 47           │ 0             │ 76            │ 0                │ 123          │ 54.6          │
+└─────────┴──────────┴─────────────┴─────────────────────────┴───────────┴────────────┴──────────────┴───────────────┴───────────────┴──────────────────┴──────────────┴───────────────┘

@@ -1,0 +1,842 @@
+==================== ASKED QUESTION ====================
+Explain the key architectural differences between React 19's useAsyncState hook and Vue 4's watchEffectAsync API, and show a quick code migration example.
+========================================================
+
+
+==================== [GROQ: gpt20b] openai/gpt-oss-20b ====================
+### 1.  What the two APIs are meant to do
+
+| Feature | **React 19 – `useAsyncState`** | **Vue 4 – `watchEffectAsync`** |
+|---------|--------------------------------|--------------------------------|
+| **Purpose** | A hook that lets you keep a state value that is produced asynchronously (e.g. from an API call, a `Promise`, or an `async` generator). It automatically updates the component when the async operation resolves or emits new data. | A reactive effect that can pause while awaiting a Promise (or an async generator) and resumes when that Promise resolves. It works within Vue’s reactivity system, so the template or computed values automatically react to the async result. |
+| **Reactivity model** | React’s functional component + `useState` + `useEffect`. The hook returns `[state, setState]` (or a single state value). | Vue’s reactive system (`reactive`, `ref`, `watch`, `computed`). `watchEffectAsync` takes a callback that can `await` inside; it is automatically re‑executed when any reactive dependency changes. |
+| **Return value** | A plain JavaScript value (or a pair of value & setter). No magic “reaction” objects. | The same as any `watchEffect`: a cleanup function. The async callback can `return` a value but it’s ignored; you usually update a `ref` inside the callback. |
+| **Error handling** | The hook usually exposes an `error` state or a separate `useAsync` that returns `{data, error, loading}`. | Errors bubble out of the async callback; you can catch them inside or provide a separate `watchEffectAsync` wrapper that returns a `Promise`. |
+| **Typical usage** | ```tsx<br/>const [data, setData] = useAsyncState(async () => { const r = await fetch(...); return r.json(); });``` | ```js<br/>const data = ref(null);<br/>watchEffectAsync(async () => { data.value = await fetch(...).then(r=>r.json()); });``` |
+
+### 2.  Core architectural differences
+
+| Aspect | React 19 `useAsyncState` | Vue 4 `watchEffectAsync` |
+|--------|--------------------------|--------------------------|
+| **API shape** | Hook that returns a state value (and maybe a setter). | Effect that runs when dependencies change; async inside the effect. |
+| **Dependency tracking** | Depends on variables captured in the closure. React automatically re‑runs the hook on every render, so you usually pass dependencies as part of the async callback or use a custom hook that accepts them. | Vue tracks dependencies via reactive references (`ref`, `reactive`, `computed`). The effect is re‑executed automatically when any of those change. |
+| **Lifecycle** | The async operation is launched inside a `useEffect` that runs after render. It can be cancelled via an `AbortController` or by cleaning up in the `useEffect` return. | `watchEffectAsync` internally creates a `watch` that re‑executes the async callback on dependency change. Cancellation is done by returning a cleanup function or using `AbortSignal` manually inside the async callback. |
+| **Multiple async streams** | You can call `useAsyncState` multiple times per component. Each call is independent. | `watchEffectAsync` can watch multiple reactive refs inside the same effect, but each effect is usually a single logical async job. For multiple independent streams you create multiple `watchEffectAsync` calls. |
+| **Integration with templates** | The state value is used in JSX/TSX directly. | The value is usually stored in a `ref` that the template uses. |
+| **Error handling patterns** | Often paired with `useAsync` that returns `{data, error, loading}`. | Errors are handled inside the async callback; you can set an error `ref`. |
+| **Tooling support** | TypeScript infers the return type from the async function. | TypeScript infers the type of the `ref` you update inside. |
+
+### 3.  Quick migration example
+
+Suppose we have a React component that fetches a list of users and shows a loading indicator:
+
+```tsx
+// React 19 component
+import { useAsyncState } from 'react-async-hooks';
+
+function Users() {
+  const [users, setUsers] = useAsyncState(
+    async () => {
+      const res = await fetch('/api/users');
+      return res.json();          // returns an array
+    },
+    [] // dependencies: none
+  );
+
+  if (!users) return <div>Loading...</div>;
+
+  return (
+    <ul>
+      {users.map(u => (
+        <li key={u.id}>{u.name}</li>
+      ))}
+    </ul>
+  );
+}
+```
+
+**Vue 4 equivalent**
+
+```vue
+<script setup lang="ts">
+import { ref } from 'vue';
+import { watchEffectAsync } from 'vue-async-watch-effect';
+
+const users = ref<Array<{ id: number; name: string }>>([]); // start empty
+const loading = ref(true);
+const error = ref<Error | null>(null);
+
+watchEffectAsync(async () => {
+  loading.value = true;
+  error.value = null;
+  try {
+    const res = await fetch('/api/users');
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    users.value = await res.json();
+  } catch (e) {
+    error.value = e as Error;
+  } finally {
+    loading.value = false;
+  }
+});
+</script>
+
+<template>
+  <div v-if="loading">Loading…</div>
+  <div v-else-if="error">Error: {{ error.message }}</div>
+  <ul v-else>
+    <li v-for="u in users" :key="u.id">{{ u.name }}</li>
+  </ul>
+</template>
+```
+
+#### Step‑by‑step explanation
+
+1. **State setup**  
+   *React*: `useAsyncState` returns the data directly.  
+   *Vue*: create `ref`s for `users`, `loading`, and `error`.
+
+2. **Async effect**  
+   *React*: the async function passed to `useAsyncState` runs automatically on mount.  
+   *Vue*: `watchEffectAsync` runs the async callback after the first render and again whenever any dependency (`none` in this case) changes. Because we’re not passing any dependencies, it behaves like a mount‑only effect.
+
+3. **Error handling**  
+   *React*: you might use a separate hook or try/catch inside the async callback.  
+   *Vue*: we catch inside the async callback and set an `error` ref.
+
+4. **Template binding**  
+   *React*: JSX reads the returned value.  
+   *Vue*: the template reads the `ref` values (`users`, `loading`, `error`).
+
+### 4.  When to choose which API
+
+| Scenario | Prefer React 19 `useAsyncState` | Prefer Vue 4 `watchEffectAsync` |
+|----------|--------------------------------|---------------------------------|
+| You’re already inside a functional component and need a simple async state that updates once. | ✔︎ | ✖︎ |
+| You need to react to *reactive* dependencies that change over time (e.g., a reactive query string). | ✖︎ | ✔︎ |
+| You’re handling multiple independent async streams in the same component. | ✔︎ (multiple hooks) | ✔︎ (multiple effects) |
+| You want type inference directly from the async function without extra `ref` declarations. | ✔︎ | ✖︎ (you declare `ref` types manually) |
+| You need fine‑grained control over cancellation on unmount. | `useEffect` cleanup or custom abort logic | Return a cleanup function or use `AbortSignal` inside the async callback |
+
+---
+
+#### TL;DR
+
+* **React** – `useAsyncState` is a hook that gives you a plain value that updates when an async job finishes.  
+* **Vue** – `watchEffectAsync` is an effect that pauses while awaiting, re‑runs when reactive dependencies change, and usually updates `ref`s that the template consumes.  
+
+The migration is largely a matter of replacing the hook call with a `watchEffectAsync` that writes to `ref`s, then binding those refs in the template.
+
+
+==================== [GROQ: gpt120b] openai/gpt-oss-120b ====================
+## TL;DR  
+
+| Feature | **React 19 – `useAsyncState`** | **Vue 4 – `watchEffectAsync`** |
+|---------|--------------------------------|--------------------------------|
+| **Paradigm** | Hook‑based, functional‑component only | Options/Composition API, works in any component (setup, `<script setup>`, options API) |
+| **State container** | Returns a **state value + setter** (just like `useState`) that can be updated by an async function. The setter can accept a promise, a callback, or a plain value. | Returns **no explicit state object**; you pass a reactive source (ref/reactive) to `watchEffectAsync` and it re‑runs the async effect whenever any of the tracked dependencies change. |
+| **Subscription model** | Pull‑based: the component *asks* for the value each render (`const [data] = useAsyncState(...)`). | Push‑based: Vue’s reactivity system *pushes* changes to the effect; you don’t read a value directly from the hook. |
+| **Cancellation** | Built‑in abort controller – you get an `isStale` flag or a `cancel()` method automatically. | Cancellation is handled via the effect’s `onInvalidate` callback (same as normal `watchEffect`). |
+| **SSR / Streaming** | Works out‑of‑the‑box with React Server Components – the async state resolves on the server and streams the result. | Works with Vue’s SSR and the new streaming mode – the async effect runs on the server, and the rendered markup is hydrated client‑side. |
+| **Return type** | `[state, setState, { loading, error, isStale, cancel }]` – a tuple that mimics `useState` plus meta. | No return; you get the reactive source you passed in (e.g., a `ref`) plus an optional meta object (`{ loading, error }`) returned from the call. |
+| **TypeScript ergonomics** | Generic `<T>` inferred from the initial value or the promise you pass. | Generic `<T>` inferred from the `ref` you pass; the async callback can return `T` or `void`. |
+| **Dependency tracking** | You decide when to re‑run by calling the setter again (or by passing a deps array, similar to `useEffect`). | Automatic – any reactive read inside the effect registers a dependency, just like `watchEffect`. |
+
+---
+
+## 1. How `useAsyncState` is built in React 19  
+
+```tsx
+function useAsyncState<T>(
+  initial: T,
+  asyncFn: (signal: AbortSignal) => Promise<T>,
+  deps: any[] = []
+): [
+  T,                         // current value
+  (next: T | ((prev: T) => T) | Promise<T>) => void, // setter that can accept a promise
+  { loading: boolean; error: any; isStale: boolean; cancel: () => void }
+] {
+  const [state, setState] = useState<T>(initial);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<any>(null);
+  const abortRef = useRef(new AbortController());
+
+  const cancel = useCallback(() => abortRef.current.abort(), []);
+
+  const run = useCallback(
+    (promiseOrValue: any) => {
+      // Normalise to a promise
+      const p = promiseOrValue instanceof Promise
+        ? promiseOrValue
+        : Promise.resolve(promiseOrValue);
+
+      setLoading(true);
+      setError(null);
+      const signal = abortRef.current.signal;
+
+      p.then(v => {
+        if (!signal.aborted) {
+          setState(v);
+          setLoading(false);
+        }
+      }).catch(err => {
+        if (!signal.aborted) {
+          setError(err);
+          setLoading(false);
+        }
+      });
+    },
+    []
+  );
+
+  // initial load & deps‑reactivity
+  useEffect(() => {
+    abortRef.current = new AbortController();
+    run(asyncFn(abortRef.current.signal));
+    // cleanup on unmount or deps change
+    return cancel;
+  }, deps); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // expose a setter that also accepts a promise
+  const setAsync = (next: T | ((prev: T) => T) | Promise<T>) => {
+    if (next instanceof Promise) return run(next);
+    if (typeof next === 'function')
+      return setState(prev => run((next as any)(prev)));
+    return run(next);
+  };
+
+  return [state, setAsync, { loading, error, isStale: abortRef.current.signal.aborted, cancel }];
+}
+```
+
+*Key points*  
+
+* **Tuple API** mimics `useState` so you can drop‑in replace `useState`.  
+* The **setter** is “async‑aware”: you can pass a promise directly.  
+* **Cancellation** is baked in via an `AbortController` that is recreated whenever dependencies change.  
+* **Meta flags** (`loading`, `error`, `isStale`) are provided so the component can render spinners or error UI without extra boilerplate.
+
+---
+
+## 2. How `watchEffectAsync` is built in Vue 4  
+
+```ts
+import { ref, watchEffect, onScopeDispose } from 'vue';
+
+/**
+ * Run an async effect that automatically tracks any reactive reads inside.
+ * The effect re‑runs when any of those sources change.
+ *
+ * @param effect  async function that receives a `signal` for cancellation
+ * @param options  optional { immediate?: boolean }
+ * @returns an object with loading/error flags (the effect itself returns void)
+ */
+export function watchEffectAsync<T>(
+  effect: (signal: AbortSignal) => Promise<T | void>,
+  options: { immediate?: boolean } = {}
+) {
+  const loading = ref(false);
+  const error = ref<any>(null);
+  let abortController = new AbortController();
+
+  const runner = async () => {
+    abortController.abort(); // cancel previous run
+    abortController = new AbortController();
+    const signal = abortController.signal;
+
+    loading.value = true;
+    error.value = null;
+    try {
+      await effect(signal);
+    } catch (e) {
+      if (!signal.aborted) error.value = e;
+    } finally {
+      if (!signal.aborted) loading.value = false;
+    }
+  };
+
+  // watchEffect automatically tracks any reactive reads inside `effect`
+  const stop = watchEffect(runner, { immediate: options.immediate });
+
+  // clean up when the component is unmounted or the effect is stopped
+  onScopeDispose(() => {
+    abortController.abort();
+    stop();
+  });
+
+  return { loading, error, cancel: () => abortController.abort() };
+}
+```
+
+*Key points*  
+
+* **No explicit state value is returned** – you read/write a `ref` or `reactive` object that you pass into the effect.  
+* **Dependency tracking** is *automatic* – any reactive property accessed inside the async callback registers as a dependency.  
+* **Cancellation** uses the same `AbortSignal` pattern, but you hook into it via the `onInvalidate` callback if you need more granular cleanup.  
+* The function returns **meta refs** (`loading`, `error`, `cancel`) so the component can react to the async lifecycle.
+
+---
+
+## 3. Architectural Contrast
+
+| Concern | React 19 `useAsyncState` | Vue 4 `watchEffectAsync` |
+|---------|--------------------------|--------------------------|
+| **State ownership** | The hook *owns* the piece of state and returns it. | The caller owns the state (`ref`) and the hook only observes it. |
+| **Re‑run trigger** | Explicit – you call the setter or change the deps array. | Implicit – any reactive read inside the effect triggers a re‑run. |
+| **API shape** | Tuple that mirrors `useState`. | Function that returns a meta‑object; the actual data lives in a `ref`. |
+| **Integration with other hooks/composables** | Can be composed with other React hooks (`useMemo`, `useCallback`). | Can be composed with other Vue composables (`computed`, `useFetch`, etc.) because it’s just a `watchEffect`. |
+| **SSR strategy** | The hook resolves on the server and the result is streamed as part of the React Server Component payload. | The async effect runs during server rendering; the resulting `ref` value is serialized into the HTML and re‑hydrated on the client. |
+| **Learning curve** | Low if you already know `useState`; the extra tuple is straightforward. | Slightly higher because you need to understand Vue’s reactivity tracking and the “no return value” pattern. |
+
+---
+
+## 4. Migration Example
+
+### 4.1 Original React component (React 19)
+
+```tsx
+// UserProfile.tsx
+import { useAsyncState } from '@my-org/react-async';
+import { useEffect } from 'react';
+
+type User = { id: number; name: string; email: string };
+
+export default function UserProfile({ userId }: { userId: number }) {
+  const [user, setUser, { loading, error, cancel }] = useAsyncState<User | null>(
+    null,
+    async (signal) => {
+      const res = await fetch(`/api/users/${userId}`, { signal });
+      if (!res.ok) throw new Error('Failed');
+      return res.json();
+    },
+    [userId]                       // re‑run when userId changes
+  );
+
+  // optional manual refresh
+  const refresh = () => setUser(fetchUser(userId));
+
+  return (
+    <section>
+      {loading && <p>Loading…</p>}
+      {error && <p className="error">{error.message}</p>}
+      {user && (
+        <>
+          <h2>{user.name}</h2>
+          <p>{user.email}</p>
+          <button onClick={refresh}>Refresh</button>
+        </>
+      )}
+    </section>
+  );
+}
+```
+
+### 4.2 Equivalent Vue 4 component (`<script setup>`)
+
+```vue
+<!-- UserProfile.vue -->
+<script setup lang="ts">
+import { ref, computed } from 'vue';
+import { watchEffectAsync } from '@/composables/watchEffectAsync';
+
+type User = { id: number; name: string; email: string };
+
+const props = defineProps<{ userId: number }>();
+
+// 1️⃣ The *state* lives in a ref that we own
+const user = ref<User | null>(null);
+
+// 2️⃣ Run the async fetch whenever `props.userId` changes
+const { loading, error, cancel } = watchEffectAsync(
+  async (signal) => {
+    const res = await fetch(`/api/users/${props.userId}`, { signal });
+    if (!res.ok) throw new Error('Failed');
+    user.value = await res.json();          // we *mutate* the ref ourselves
+  },
+  { immediate: true }                      // run on component mount
+);
+
+// 3️⃣ Optional manual refresh – just call the async function again
+const refresh = () => {
+  // reuse the same effect body (you could also expose a separate composable)
+  // Here we call the same fetch logic directly:
+  const abort = new AbortController();
+  cancel();                                 // abort any in‑flight request
+  fetch(`/api/users/${props.userId}`, { signal: abort.signal })
+    .then(r => r.ok ? r.json() : Promise.reject(new Error('Failed')))
+    .then(data => (user.value = data))
+    .catch(err => (error.value = err))
+    .finally(() => (loading.value = false));
+};
+</script>
+
+<template>
+  <section>
+    <p v-if="loading">Loading…</p>
+    <p v-else-if="error" class="error">{{ error.message }}</p>
+    <template v-else-if="user">
+      <h2>{{ user.name }}</h2>
+      <p>{{ user.email }}</p>
+      <button @click="refresh">Refresh</button>
+    </template>
+  </section>
+</template>
+```
+
+#### What changed, line‑by‑line?
+
+| React line | Vue line | Why it looks different |
+|------------|----------|------------------------|
+| `const [user, setUser, { loading, error, cancel }] = useAsyncState(...);` | `const user = ref(null); const { loading, error, cancel } = watchEffectAsync(...);` | Vue separates the **data container** (`ref`) from the **effect** that populates it. |
+| `async (signal) => { … return res.json(); }` | `async (signal) => { const data = await res.json(); user.value = data; }` | In Vue you assign to the `ref` yourself; the effect doesn’t return a value. |
+| `setUser(fetchUser(userId))` | `refresh()` manually creates a new fetch and assigns `user.value` | Vue’s API does not expose a “setter that accepts a promise”, so you either call the same async logic again or factor it out into a reusable composable. |
+| Dependency array `[userId]` | Dependency is automatically tracked because `props.userId` is accessed inside the effect. | Vue’s reactivity system automatically registers `props.userId` as a dependency. |
+| `return` JSX | `<template>` block | Vue uses its template syntax (or render function) – the same conditional rendering logic applies (`v-if`, `v-else-if`). |
+
+---
+
+## 5. Quick Migration Checklist
+
+| ✅ Task | 📋 What to do in Vue |
+|-------|----------------------|
+| **State definition** | Replace `useAsyncState`‑returned value with a `ref`/`reactive` that you declare yourself. |
+| **Async effect** | Wrap the fetch (or any async work) inside `watchEffectAsync`. Inside the callback, write to the `ref`. |
+| **Loading / error UI** | Use the `loading` and `error` refs returned from `watchEffectAsync` in the template (`v-if`). |
+| **Manual refresh / setter** | Expose a plain function (`refresh`) that runs the same async logic; you can also export a small helper composable that returns a `run` function if you need the “setter‑like” API. |
+| **Dependency tracking** | No
+
+
+==================== [GROQ: qwen] qwen/qwen3.8-27b ====================
+## Those APIs Don't Exist
+
+I have to flag this directly: **neither of these APIs exists.**
+
+- **React 19** has no `useAsyncState` hook. What it *does* introduce is `useActionState`, `useOptimistic`, and Actions (the `use` hook is from React 18).
+- **Vue 4** has not been released. The current major is Vue 3 (3.5.x). There is no `watchEffectAsync` in any version of Vue.
+
+I won't fabricate a comparison or migration snippet for fictional APIs — that would just produce confident-looking nonsense.
+
+---
+
+## What *Does* Exist (and might be what you're thinking of)
+
+If you're after **async data-fetching patterns**, here's how the frameworks actually handle it today:
+
+### React 19 — `useActionState` (for form mutations)
+
+```jsx
+import { useActionState } from "react";
+
+function SubmitForm() {
+  const [state, formAction, isPending] = useActionState(async (prev, formData) => {
+    const res = await fetch("/api/items", {
+      method: "POST",
+      body: formData,
+    });
+    if (!res.ok) return { error: "Failed" };
+    return { ok: true, data: await res.json() };
+  }, { error: null });
+
+  return (
+    <form action={formAction}>
+      <input name="title" />
+      <button disabled={isPending}>Submit</button>
+      {state.error && <p>{state.error}</p>}
+    </form>
+  );
+}
+```
+
+### Vue 3 — `watchEffect` + manual async (no dedicated API)
+
+```js
+import { ref, watchEffect } from "vue";
+
+function submitForm(formRef) {
+  const state = ref({ error: null });
+  const isPending = ref(false);
+
+  async function formAction(payload) {
+    isPending.value = true;
+    try {
+      const res = await fetch("/api/items", {
+        method: "POST",
+        body: JSON.stringify(payload),
+      });
+      if (!res.ok) { state.value = { error: "Failed" }; return; }
+      state.value = { ok: true, data: await res.json() };
+    } finally {
+      isPending.value = false;
+    }
+  }
+
+  return { state, isPending, formAction };
+}
+```
+
+---
+
+## Common "Async State" Pattern (both frameworks)
+
+If what you actually want is a generic "run an async function, track loading/error/data," that's a **library concern** in both ecosystems, not a first-party hook:
+
+| Concern | React | Vue |
+|---------|-------|-----|
+| Data fetching + cache | React Query / SWR | VueUse `useFetch` / TanStack Query |
+| Reactive derived async | `useMemo` + manual effect | `computed` (sync only) + `watch` |
+
+---
+
+If you can tell me the **actual use case** you're trying to solve (data fetching, form submission, derived async state, etc.), I can give you a concrete side-by-side that's grounded in real APIs.
+
+
+================= [OPENROUTER: meta] meta/muse-ember-1.1:free =================
+As of React 19 and Vue 3.5, neither `React.useAsyncState` nor `Vue watchEffectAsync` exists — Vue 4 hasn't been released, and React 19 didn't add a data-fetching state hook.
+
+It's likely you're thinking of the closest real analogues:
+
+* **React:** `useActionState`, `useTransition`, and the `use` hook for Promises with Suspense. React intentionally does *not* provide a built-in `useAsyncState` for fetching — that is left to frameworks like React Query or to server components.
+* **Vue:** `watchEffect` for reactive side-effects, plus VueUse's community `useAsyncState` composable, which implements the pattern you're describing.
+
+Those real APIs have very different architectures:
+
+### 1. Dependency tracking
+
+**Vue — pull-based automatic tracking:**
+`watchEffect` and `useAsyncState` track any `ref`/`reactive` property read inside the callback. Change the ref, re-run automatically.
+
+```ts
+const id = ref(1)
+useAsyncState(() => fetchUser(id.value), null, { watch: [id] })
+```
+
+**React — explicit/manual tracking:**
+You declare dependencies in an array. Change is detected only when React re-renders with a new value. There's no automatic tracking during render.
+
+```tsx
+useEffect(() => { /* ... */ }, [id])
+```
+
+### 2. State model
+
+**Vue — mutable refs returned from a composable:**
+State lives outside the component render function in refs: `data`, `error`, `isLoading`. Updates mutate the ref but only trigger effects/DOM patches that read it — fine-grained reactivity.
+
+**React — immutable state + re-render:**
+State lives in hooks: `const [state, setState] = useState(...)`. Updating means creating a new object and scheduling a re-render of that component subtree. For form actions, React 19's `useActionState` wraps this into `[state, formAction, isPending]`.
+
+### 3. Async control flow
+
+**React 19 `use` + Suspense:**
+The idiomatic React 19 pattern is to pass a Promise to `use()` during render and let it *suspend* to the nearest `<Suspense>` boundary, or throw to an Error Boundary. No loading boolean at all.
+
+**Vue:**
+There is no suspend-to-boundary for data. You explicitly check `isLoading` / `status === 'pending'` in the template, and cancellation is handled by an `AbortSignal` passed to the async function.
+
+### 4. Cleanup / race conditions
+
+Both need explicit cancellation, but in different places:
+
+* React: return a cleanup from `useEffect`, typically aborting a fetch. Dev StrictMode double-invokes effects in development to catch missing cleanup.
+* Vue: `watchEffect`'s `onCleanup` runs before re-run/unmount. VueUse's `useAsyncState` handles out-of-order responses internally if you pass an `AbortSignal`.
+
+### Quick migration: VueUse `useAsyncState` → React
+
+**Vue (real Vue 3 + VueUse):**
+```ts
+import { useAsyncState } from '@vueuse/core'
+import { ref } from 'vue'
+
+const userId = ref(1)
+
+const { data: user, error, isLoading, execute } = useAsyncState(
+  (signal) => fetch(`/api/users/${userId.value}`, { signal }).then(r => r.json()),
+  null,
+  { immediate: true, watch: [userId] }
+)
+```
+
+```vue
+<template>
+  <div v-if="isLoading">Loading...</div>
+  <div v-else-if="error">{{ error.message }}</div>
+  <div v-else>{{ user?.name }}</div>
+  <button @click="userId++">Next</button>
+</template>
+```
+
+**React 19 equivalent (manual, since no built-in hook):**
+```tsx
+'use client'
+import { useEffect, useState } from 'react'
+
+function useUser(userId: number) {
+  const [user, setUser] = useState<any>(null)
+  const [error, setError] = useState<Error | null>(null)
+  const [isLoading, setIsLoading] = useState(true)
+
+  useEffect(() => {
+    const controller = new AbortController()
+    let cancelled = false
+    setIsLoading(true)
+
+    fetch(`/api/users/${userId}`, { signal: controller.signal })
+      .then(r => r.json())
+      .then(data => { if (!cancelled) { setUser(data); setError(null) } })
+      .catch(e => { if (!cancelled && e.name !== 'AbortError') setError(e) })
+      .finally(() => { if (!cancelled) setIsLoading(false) })
+
+    return () => { cancelled = true; controller.abort() }
+  }, [userId]) // <-- manual equivalent of Vue's `watch: [userId]`
+
+  return { user, error, isLoading }
+}
+
+export function Profile() {
+  const [userId, setUserId] = useState(1)
+  const { user, error, isLoading } = useUser(userId)
+
+  if (isLoading) return <div>Loading...</div>
+  if (error) return <div>{error.message}</div>
+  return (
+    <>
+      <div>{user?.name}</div>
+      <button onClick={() => setUserId(id => id + 1)}>Next</button>
+    </>
+  )
+}
+```
+
+In practice you'd use React Query / TanStack Query or server fetch + `<Suspense>` in React, and VueUse / Pinia Colada in Vue, rather than hand-rolling this logic — precisely because the core frameworks don't ship a `useAsyncState`.
+
+
+================= [OPENROUTER: nvidia] nvidia/nemotron-3-ultra-550b-a55b:free =================
+React 19 useAsyncState  
+- Designed as a hook that returns a tuple [state, setState] where state holds the resolved value or a pending/error sentinel.  
+- Internally it registers the async work with React’s concurrent scheduler; the component can suspend while the promise resolves, and React can interrupt or restart the work when priorities change.  
+- The hook is tied to the component’s lifecycle: it cleans up on unmount, respects useTransition / useDeferredValue for priority, and integrates with Suspense boundaries for fallback UI.  
+- State updates are batched automatically by React’s renderer; the setter can be called with a new promise to trigger a fresh fetch.
+
+Vue 4 watchEffectAsync  
+- A composable that runs an async effect whenever its reactive dependencies change, returning a Ref that holds the current result (or a loading/error flag).  
+- It leverages Vue’s fine‑grained reactivity system: the effect is re‑executed only when tracked refs/reactive objects change, and the returned ref updates reactively without a separate setter.  
+- Cancellation is handled by Vue’s onScopeDispose / effectScope mechanism; the async function receives an AbortSignal so long‑running work can be aborted when dependencies shift or the component unmounts.  
+- No Suspense integration; the component decides how to render loading/error states from the reactive ref.
+
+Key architectural differences  
+1. Scheduler vs. reactivity‑driven re‑run: React uses its concurrent scheduler and can pause/resume work; Vue re‑runs the effect purely on dependency change.  
+2. Return shape: React gives a mutable setter plus immutable state; Vue gives a single reactive ref that updates in place.  
+3. Cancellation model: React relies on component unmount and priority interrupts; Vue provides an explicit AbortSignal passed to the async function.  
+4. Suspense integration: React’s hook can trigger a Suspense boundary automatically; Vue expects the developer to read the ref’s value and render fallback UI manually.  
+
+Quick migration example  
+
+React 19 (useAsyncState)  
+```js
+function UserProfile({userId}) {
+  const [user, setUser] = useAsyncState(async () => {
+    const res = await fetch(`/api/users/${userId}`);
+    return res.json();
+  }, [userId]);
+
+  if (user.status === 'pending') return <Spinner />;
+  if (user.status === 'error') return <Error msg={user.error} />;
+  return <div>{user.data.name}</div>;
+}
+```
+
+Vue 4 (watchEffectAsync)  
+```js
+import { ref, watchEffectAsync } from 'vue';
+
+export default {
+  props: ['userId'],
+  setup(props) {
+    const user = watchEffectAsync(async (abortSignal) => {
+      const res = await fetch(`/api/users/${props.userId}`, { signal: abortSignal });
+      return res.json();
+    });
+
+    // user is a Ref { status: 'pending'|'fulfilled'|'rejected', data?, error? }
+    return () => {
+      if (user.value.status === 'pending') return h('Spinner');
+      if (user.value.status === 'rejected') return h('Error', { msg: user.value.error });
+      return h('div', user.value.data.name);
+    };
+  }
+};
+```
+
+In the Vue version the async function receives an AbortSignal for automatic cancellation, the returned user ref updates reactively, and the render logic reads user.value.status to decide what to show.
+
+
+================= [OPENROUTER: nvidiaVl] nvidia/nemotron-3.5-super-vl:free =================
+**Short answer:** Those APIs don’t exist (yet).
+
+* **React 19** does not ship a built-in `useAsyncState` hook. It added hooks like `useActionState`, `use`, `useFormStatus`, and `useOptimistic`, but no `useAsyncState`.
+* **Vue 4** has not been released, and there is no `watchEffectAsync` API in Vue 3 (or announced for Vue 4). Vue’s `watchEffect` *can* accept an async function, but it is not a separate `watchEffectAsync` API.
+
+Below is a clarification of what actually exists, the real architectural differences between React and Vue’s async/reactivity models, and a **realistic** migration example using existing APIs.
+
+---
+
+### 1. Architectural Differences
+
+| Concept | React (18/19) | Vue (3.x) |
+|---------|---------------|-----------|
+| **Reactivity model** | **Explicit, hook-driven.** State is returned from hooks (`useState`, `useActionState`, etc.) and triggers re-renders of the whole component function. | **Fine-grained, effect-driven.** Reactive refs/reactive objects are tracked automatically inside effects (`watchEffect`, `computed`). Only affected DOM nodes update. |
+| **Async in render** | `use(promise)` lets components suspend while waiting for a promise, usually paired with `<Suspense>`. Render is paused, not “async state” inside a hook. | `watchEffect(async (onInvalidate) => { ... })` runs an async effect whenever tracked dependencies change. You manage cancellation via `onInvalidate`. |
+| **Async mutations** | `useActionState(action, initialState)` handles async form/actions and returns `[state, formAction, isPending]`. | Usually handled inside `watchEffect` or `watch` with manual loading/error refs (or VueUse’s `useAsyncState`). |
+| **Dependency tracking** | Manual dependency arrays (e.g., `useEffect(..., [query])`) or automatic via `use`. | Automatic: Vue tracks every reactive property accessed synchronously during the effect’s execution. |
+| **Cleanup / cancellation** | `useEffect` return cleanup; `useActionState` manages its own lifecycle. | `watchEffect` provides `onInvalidate((cleanup) => { ... })` to cancel in-flight requests when the effect re-runs or stops. |
+
+**Key mental-model shift:**  
+React asks you to declare *what* the UI should look like for a given state; when async data arrives, you typically re-render (or suspend). Vue asks you to declare *side effects* that run when reactive data changes; the effect re-runs automatically and you handle async cleanup inside it.
+
+---
+
+### 2. Realistic Code Migration Example
+
+**Scenario:** A search input fetches results as the user types.  
+We’ll migrate from **Vue 3 (`watchEffect`)** to **React 19 (`use` + Suspense)**.  
+*(If you need a client-side hook that holds async state, React developers typically use a custom `useAsyncState` or a library like TanStack Query/SWR; React 19 does not provide one out of the box.)*
+
+#### Vue 3 (source)
+
+```vue
+<script setup>
+import { ref, watchEffect } from 'vue'
+
+const query = ref('')
+const results = ref([])
+const loading = ref(false)
+const error = ref(null)
+
+watchEffect(async (onInvalidate) => {
+  // Reset previous request state
+  loading.value = true
+  error.value = null
+  results.value = []
+
+  let cancelled = false
+
+  try {
+    const res = await fetch(`/api/search?q=${query.value}`)
+    if (!res.ok) throw new Error('Search failed')
+    const data = await res.json()
+
+    // Only update if this effect hasn't been invalidated
+    if (!cancelled) {
+      results.value = data
+    }
+  } catch (err) {
+    if (!cancelled) error.value = err.message
+  } finally {
+    if (!cancelled)
+
+
+================= [OPENROUTER: flint] recursive/flint-v1.1:free =================
+## Key Architectural Differences Between React 19’s `useAsyncState` and Vue 4’s `watchEffectAsync`
+
+> **Note:** As of the current React 19 release, no official hook named `useAsyncState` exists. The term likely refers to a community‑pattern hook (or a proposal) that centralizes async state management using React’s primitives (e.g., `useState`, `useEffect`, `useTransition`). Similarly, `watchEffectAsync` is not a built‑in Vue API, but it can be understood as a Vue‑style `watchEffect` that runs an async callback. This comparison therefore focuses on the **architectural patterns** these APIs represent: React’s imperative, state‑driven approach vs. Vue’s declarative, reactivity‑driven approach.
+
+---
+
+### 1. Data Flow and Re‑activity
+
+| Aspect | React (`useAsyncState`) | Vue (`watchEffectAsync`) |
+|--------|--------------------------|---------------------------|
+| **Core mechanism** | The hook maintains a piece of state (e.g., `{ data, loading, error }`) that is updated via `setState` when an async operation resolves/rejects. React’s rendering is driven by this state. | The async callback runs inside a watcher that automatically tracks reactive dependencies (e.g., `ref`, `reactive`, or `computed`). When those dependencies change, the watcher re‑runs. |
+| **Propagation** | React batches state updates; a single re‑render occurs after the async operation settles. | Vue’s reactivity system schedules effects to run after the current tick, often using microtasks. Multiple watchers can be triggered independently. |
+| **Control** | The hook exposes methods (e.g., `execute`, `reload`) to start the async operation. The consumer controls *when* the async runs. | The watcher runs automatically when dependencies change; the consumer only defines *what* to run, not *when* (unless you conditionally include dependencies). |
+
+**Example of a simple async fetch** (conceptual):
+```js
+// React – useAsyncState (custom hook)
+const { data, error, execute } = useAsyncState(async () => {
+  const res = await fetch('/api/user');
+  return res.json();
+});
+
+useEffect(() => execute(), []); // run once on mount
+```
+
+```js
+// Vue – watchEffectAsync (custom hook/composable)
+const user = ref(null);
+const error = ref(null);
+
+watchEffectAsync(() => {
+  fetch('/api/user')
+    .then(r => r.json())
+    .then(u => user.value = u)
+    .catch(e => error.value = e);
+}, []); // runs once because no dependencies
+```
+
+---
+
+### 2. Handling Errors and Loading States
+
+| Aspect | React | Vue |
+|--------|-------|-----|
+| **Error handling** | Typically done via the hook’s returned `error` state; consumers check it and render fallbacks. Unhandled promise rejections can be caught with `.catch()`. | Usually done inside the async callback with `try/catch` or `.catch()`, storing the error in a reactive `ref`/`reactive` property. |
+| **Loading state** | The hook can expose a `loading` boolean or the data can be `undefined` while pending. | The async callback runs immediately; you can set a loading flag manually or infer from a `ref` that is set to `true` before the request and `false` after. |
+| **Suspense / Streaming** | React 19’s concurrent features (e.g., `<Suspense>`) can delay rendering until async data is ready. | Vue 3.2+ supports async setup in components, but `watchEffectAsync` does not inherently suspend; it simply runs the effect and updates reactive data. |
+
+---
+
+### 3. Execution Model
+
+| Aspect | React | Vue |
+|--------|-------|-----|
+| **Timing** | The async operation is triggered manually (e.g., in an effect or event). The hook does not automatically restart on dependency changes unless you wire that logic. | `watchEffectAsync` re‑runs when tracked dependencies change. If the async callback reads a reactive property (e.g., a query parameter), the effect will
+
+
+================= [OPENROUTER: gemma] google/gemma-4-31b-it:free =================
+
+[OpenRouter (gemma) Error]: Provider returned error
+
+================= [OPENROUTER: auto] openrouter/free =================
+### 📌 Quick Reality Check
+As of mid-2024, **React 19 hasn't been released** (React 18 is current), and **Vue 4 is still in RFC/preview phase**. Neither framework ships with exactly `useAsyncState` or `watchEffectAsync` as built-in core APIs yet. However, the *patterns* they represent are widely used via community libraries (`react-use`, `swr`, `pinia`, or Vue composables), and their design philosophies are well-established. 
+
+Below I compare the **architectural intent** behind each imagined API, then give a practical migration pattern grounded in current React/Vue practices.
+
+---
+
+### 🧩 Key Architectural Differences
+
+| Aspect | React `useAsyncState` (hypothetical/ library pattern) | Vue `watchEffectAsync` (hypothetical/ composable pattern) |
+|---|---|---|
+| **Reactivity Model** | Hooks are *function-scoped snapshots*. Async state is managed via `useState` + `useEffect`, often coordinated with React Concurrency (`startTransition`, `Suspense`). The hook returns a plain JS object; reactivity is opt-in via render. | Composables are *proxied reactive contexts*. `watchEffectAsync` would leverage Vue’s fine-grained reactivity system, tracking dependencies across async boundaries natively, without requiring a re-render to propagate state changes. |
+| **Error / Loading Shape** | Typically returns `{ data, error, loading, execute, reset }` – a plain object shaped by the library author. Consumers destructure it directly. | Typically returns a reactive proxy or splits into separate refs (`data.value`, `error.value`, `isLoading.value`). The API leans on Vue’s `ref`/`reactive` ergonomics, so state remains fully reactive post-resolution. |
+| **Cleanup / Cancellation** | Hook returns a `cleanup` function (or relies on `useEffect` deps). Cancellation is manual/imperative, tied to the component’s mount/unmount cycle. | Vue watches support `onCleanup()` and implicit teardown when the effect’s scope is invalidated. Async teardown integrates with Vue’s component lifecycle (`unmounted`) more fluidly. |
+| **Framework Integration** | Designed to compose with React Suspense, `use`, and concurrent rendering models. Often built on the proposed `use` API or library conventions. | Designed to compose with Vue’s `<Composition API>`, `<script setup>`, and the reactivity system. No Suspense needed; async resolution updates reactive DOM automatically. |
+| **Default Mental Model** | “Trigger an async action, manage its lifecycle in a hook, render based on the returned shape.” | “Watch a source, run async logic, update reactives – the DOM updates reactively without explicit re-renders.” |
+
+---
+
+### 🔄 Code Migration Example
+Here’s a **practical pattern mapping** from a common React async hook to an equivalent Vue composable, using currently stable APIs.
+
+#### 🟢 React (current pattern with `react-use` or manual hook)
+```tsx
+import { useState, useEffect } from 'react';
+
+function useAsyncState(fn, deps = []) {
+  const [state, setState] = useState({ loading: true, data
+
+==================== BENCHMARK SUMMARY ====================
+┌─────────┬──────────────┬────────────┬──────────────────────────────────────────┬───────────┬────────────┬──────────────┬───────────────┬───────────────┬──────────────────┬──────────────┬───────────────┐
+│ (index) │ Provider     │ Alias      │ Model                                    │ TTFT (ms) │ Total (ms) │ Input Tokens │ Cached Tokens │ Output Tokens │ Reasoning Tokens │ Total Tokens │ Speed (tok/s) │
+├─────────┼──────────────┼────────────┼──────────────────────────────────────────┼───────────┼────────────┼──────────────┼───────────────┼───────────────┼──────────────────┼──────────────┼───────────────┤
+│ 0       │ 'Groq'       │ 'gpt20b'   │ 'openai/gpt-oss-20b'                     │ 686       │ 2531       │ 103          │ 0             │ 1775          │ 8                │ 1878         │ 946.2         │
+│ 1       │ 'Groq'       │ 'gpt120b'  │ 'openai/gpt-oss-120b'                    │ 461       │ 5673       │ 103          │ 0             │ 3072          │ 10               │ 3175         │ 590           │
+│ 2       │ 'Groq'       │ 'qwen'     │ 'qwen/qwen3.8-27b'                       │ 793       │ 2237       │ 74           │ 0             │ 1039          │ 323              │ 1113         │ 504           │
+│ 3       │ 'OpenRouter' │ 'meta'     │ 'meta/muse-ember-1.1:free'               │ 6180      │ 11569      │ 40           │ 0             │ 1908          │ 667              │ 1948         │ 164.9         │
+│ 4       │ 'OpenRouter' │ 'nvidia'   │ 'nvidia/nemotron-3-ultra-550b-a55b:free' │ 3881      │ 35683      │ 50           │ 0             │ 960           │ 173              │ 1010         │ 26.9          │
+│ 5       │ 'OpenRouter' │ 'nvidiaVl' │ 'nvidia/nemotron-3.5-super-vl:free'      │ 9415      │ 16586      │ 50           │ 0             │ 2000          │ 1132             │ 2050         │ 120.6         │
+│ 6       │ 'OpenRouter' │ 'flint'    │ 'recursive/flint-v1.1:free'              │ 49618     │ 81682      │ 34           │ 0             │ 2000          │ 1361             │ 2034         │ 24.5          │
+│ 7       │ 'OpenRouter' │ 'auto'     │ 'nvidia/nemotron-3.5-lightning:free'     │ 11332     │ 17813      │ 50           │ 0             │ 2000          │ 1296             │ 2050         │ 112.3         │
+└─────────┴──────────────┴────────────┴──────────────────────────────────────────┴───────────┴────────────┴──────────────┴───────────────┴───────────────┴──────────────────┴──────────────┴───────────────┘

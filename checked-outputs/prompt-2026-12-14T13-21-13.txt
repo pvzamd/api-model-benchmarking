@@ -1,0 +1,1179 @@
+
+==================== [GROQ: gpt20b] openai/gpt-oss-20b ====================
+Below is a practical, step‑by‑step guide for getting a local large‑language‑model (LLM) up and running on a typical consumer‑grade machine (e.g., a laptop with an NVIDIA GPU).  
+If you’re targeting a different environment (CPU‑only, AMD GPU, or a server‑grade GPU) let me know and I’ll tweak the instructions.
+
+> **TL;DR**  
+> 1. Pick a model & download it.  
+> 2. Install the right software stack (Python 3.10+, CUDA, cuDNN, PyTorch, 🤗 Transformers).  
+> 3. Load the model in a minimal script or use the `transformers` CLI.  
+> 4. Run inference or fine‑tune locally.  
+
+---
+
+## 1️⃣ Choose a Model
+
+| Use‑case | Model size | Approx. RAM needed | Typical speed on RTX 3060 (≈12 GB VRAM) |
+|----------|------------|--------------------|----------------------------------------|
+| Very small demo | `distilgpt2` | 300 MB | 20 ms / prompt |
+| Medium, chat‑ready | `gpt‑neo‑2.7B` or `opt‑6.7B` | 4‑5 GB | 100‑200 ms / prompt |
+| Large (≈13 B) | `llama‑13b` | 12 GB | 250‑350 ms / prompt |
+| Very large (≈30‑65 B) | `llama‑30b`/`llama‑65b` | 25‑45 GB | Requires 24 GB+ GPU + 16 GB system RAM |
+
+**Recommendation for a single RTX 3060/3070:**
+
+* `gpt‑neo‑2.7B` (Open‑AI‑compatible) – works nicely in 12 GB VRAM and can answer chat‑style questions.  
+* If you have 24 GB+ RAM, try `llama‑13b` with *vllm* for fast inference.
+
+---
+
+## 2️⃣ Prepare Your Machine
+
+### 2.1 Hardware & OS
+
+| Item | Minimum | Recommendation |
+|------|---------|----------------|
+| GPU | NVIDIA 10‑series or better | RTX 3060/3070/3080 or higher |
+| CPU | 4 cores (≥2.5 GHz) | 8+ cores |
+| RAM | 16 GB | 32 GB+ (if you plan on fine‑tuning) |
+| Storage | SSD | 100 GB free (for model weights + cache) |
+| OS | Windows 10/11 or Ubuntu 22.04 LTS | Ubuntu preferred for CUDA tooling |
+
+### 2.2 Install CUDA & cuDNN
+
+1. **CUDA Toolkit** – download the version that matches the PyTorch binary you’ll install (e.g., CUDA 12.1).  
+   *On Windows*: run the installer.  
+   *On Ubuntu*:  
+   ```bash
+   sudo apt update
+   sudo apt install nvidia-driver-535
+   sudo apt install cuda-12-1
+   ```
+
+2. **cuDNN** – download the matching cuDNN zip (e.g., cuDNN 8.9 for CUDA 12). Unzip and copy `include` and `lib` to the CUDA directory or add them to `LD_LIBRARY_PATH`.
+
+3. **Verify**:
+
+   ```bash
+   nvcc --version
+   python -c "import torch; print(torch.cuda.is_available())"
+   ```
+
+### 2.3 Python & Virtual Environment
+
+```bash
+# Ubuntu
+sudo apt install python3.10 python3.10-venv python3.10-dev
+
+# Create a fresh venv
+python3.10 -m venv llm-env
+source llm-env/bin/activate
+```
+
+---
+
+## 3️⃣ Install the Software Stack
+
+```bash
+# Upgrade pip & wheel
+pip install --upgrade pip wheel
+
+# PyTorch with CUDA
+pip install torch --index-url https://download.pytorch.org/whl/cu121
+
+# Transformers library
+pip install transformers==4.44.0
+
+# Optional but handy for large‑scale inference
+pip install vllm==0.5.4
+```
+
+> **Note**: If you’re on Windows, install the *whl* directly from the PyTorch website instead of the default `pip install torch`.
+
+---
+
+## 4️⃣ Download the Model
+
+### 4.1 Using 🤗 Transformers (Hugging Face)
+
+```python
+from transformers import AutoModelForCausalLM, AutoTokenizer
+
+model_name = "EleutherAI/gpt-neo-2.7B"  # replace with your choice
+tokenizer = AutoTokenizer.from_pretrained(model_name, cache_dir="models")
+model = AutoModelForCausalLM.from_pretrained(
+    model_name,
+    cache_dir="models",
+    torch_dtype="auto",  # let HF pick the best dtype
+    device_map="auto",   # auto‑place layers on GPU
+)
+```
+
+This will download the weights (~11 GB for GPT‑Neo‑2.7B) into `models/gpt-neo-2.7B`.
+
+### 4.2 Using VLLM (Fast Inference)
+
+```bash
+# Install vllm CLI
+pip install vllm==0.5.4
+
+# Run the model
+vllm serve gpt-neo-2.7B --served-model-name chat-gpt-neo
+```
+
+You can then hit `http://localhost:8000/v1/chat/completions` with an OpenAI‑compatible payload.
+
+---
+
+## 5️⃣ Quick Inference Script
+
+```python
+import torch
+from transformers import AutoModelForCausalLM, AutoTokenizer
+
+model_name = "EleutherAI/gpt-neo-2.7B"
+tokenizer = AutoTokenizer.from_pretrained(model_name)
+model = AutoModelForCausalLM.from_pretrained(
+    model_name,
+    torch_dtype=torch.float16,
+    device_map="auto",
+)
+
+prompt = "Explain the significance of the Higgs boson in one paragraph."
+inputs = tokenizer(prompt, return_tensors="pt").to(model.device)
+
+with torch.no_grad():
+    outputs = model.generate(
+        **inputs,
+        max_new_tokens=200,
+        temperature=0.7,
+        top_p=0.9,
+        do_sample=True,
+        pad_token_id=tokenizer.eos_token_id,
+    )
+
+print(tokenizer.decode(outputs[0], skip_special_tokens=True))
+```
+
+> **Tip:** Use `torch_dtype=torch.float16` or `torch.bfloat16` to reduce VRAM usage, but be aware that some models may degrade a bit in quality.
+
+---
+
+## 6️⃣ Fine‑Tuning (Optional)
+
+If you want to adapt the model to a domain‑specific style:
+
+```bash
+# Install PEFT (Parameter Efficient Fine‑Tuning)
+pip install peft==0.9.0
+
+# Sample LoRA fine‑tune script (requires Hugging Face Hub access)
+```
+
+*Fine‑tuning a 2.7 B model on a single GPU typically needs 16 GB RAM and 1–2 GB VRAM for the optimizer. If you only have 12 GB, consider 8‑bit or 4‑bit quantization (using `bitsandbytes`).*
+
+---
+
+## 7️⃣ Common Troubleshooting
+
+| Symptom | Likely Cause | Fix |
+|---------|--------------|-----|
+| `CUDA out of memory` | Model too big for GPU | Lower `torch_dtype`, use `bitsandbytes` for 8‑bit quantization, or switch to a smaller model. |
+| `ModuleNotFoundError: No module named 'transformers'` | Wrong virtual environment | `source llm-env/bin/activate` or install globally. |
+| `nvidia-smi` shows GPU idle | CUDA not loaded properly | Re‑install CUDA/cuDNN, ensure `LD_LIBRARY_PATH` includes `.../cuda/lib64`. |
+| `transformers` uses CPU only | `torch.cuda.is_available()` returns False | Verify drivers, CUDA, and reinstall PyTorch with the correct CUDA index. |
+| Inference hangs for >30 s | Model is being loaded into RAM | Wait for the first load, or pre‑warm by calling a dummy generation. |
+
+---
+
+## 8️⃣ Next Steps
+
+1. **Build a small web UI**  
+   ```bash
+   pip install gradio
+   # Quick script that calls the inference function above
+   ```
+
+2. **Add safety & moderation**  
+   Use `transformers` `pipeline("text-classification", ...)` with a toxicity model or integrate OpenAI’s Moderation endpoint.
+
+3. **Deploy locally**  
+   Wrap the inference script in a FastAPI or Flask app, expose via `uvicorn`, and optionally use Docker for portability.
+
+---
+
+### Final Checklist
+
+- [ ] CUDA & cuDNN installed & matched to PyTorch
+- [ ] Virtual environment activated
+- [ ] Model weights downloaded to `models/`
+- [ ] Inference script runs without GPU OOM
+- [ ] Optional: Fine‑tuned weights saved to a new checkpoint
+
+Happy hacking! 🚀 If you hit any roadblocks, drop the exact error message and I’ll help you debug.
+
+
+==================== [GROQ: gpt120b] openai/gpt-oss-120b ====================
+Below is a practical, step‑by‑step guide that will get you from “I have a laptop” to “I’m running an LLM locally and can query it from a terminal, a Jupyter notebook, or a simple web UI.”  
+I’ll cover the most common ways people set up a **local language model** in 2024, the hardware you’ll need, the software stack, and a few “quick‑start” recipes you can adapt to your own use case.
+
+---
+
+## 1. Decide Which Model You Want
+
+| Model | Approx. Size | License | Typical Use‑Cases | Where to Get It |
+|-------|--------------|---------|-------------------|-----------------|
+| **LLaMA 2** (Meta) | 7B / 13B / 70B | Meta‑Research (non‑commercial) | General chat, coding, reasoning | https://huggingface.co/meta-llama |
+| **Mistral‑7B** | 7B | Apache 2.0 (commercial‑friendly) | Chat, instruction following | https://huggingface.co/mistralai |
+| **Mixtral‑8x7B** (Mistral) | 45.6B (8 × 7B) | Apache 2.0 | More capable reasoning | https://huggingface.co/mistralai |
+| **Gemma 2B/7B** (Google) | 2B / 7B | Apache 2.0 | Lightweight chat, edge devices | https://huggingface.co/google |
+| **Phi‑3** (Microsoft) | 3.8B / 7B | MIT | Code, chat, summarization | https://huggingface.co/microsoft |
+| **GPT‑Q‑4bit / GPT‑NeoX** | 2‑13B | Various | Open‑source, community‑driven | Hugging Face, EleutherAI |
+| **StableLM**, **Falcon**, **RedPajama** | 7‑40B | Various | General purpose | Hugging Face |
+
+**Pick a model that matches:**
+
+* **GPU memory** you have (see §2).  
+* **License** constraints (commercial vs research).  
+* **Task focus** (code, chat, summarization).
+
+---
+
+## 2. Check Your Hardware Requirements
+
+| Model Size | VRAM Needed (FP16) | CPU‑only Feasible? |
+|------------|-------------------|--------------------|
+| ≤ 7 B | 12‑16 GB (one RTX 3090/4090, A6000, or 2× 8 GB cards) | Yes – with 4‑bit/8‑bit quantization (see §4) |
+| 13 B | 24‑30 GB (RTX 4090, A6000, or 2× 16 GB cards) | Hard – you’ll need at least 1‑2 GPUs or quantization |
+| 30‑45 B | 48‑80 GB (dual‑RTX 4090, A100, or 4× 16 GB) | Not practical without quantization |
+| > 45 B | 80+ GB (multi‑GPU, NVLink) | Only with aggressive quantization or CPU‑offload |
+
+If you only have **a laptop with an integrated GPU** or a **single 8‑GB card**, start with a **2‑7 B model and quantize it to 4‑bit** (see §4).  
+
+If you have **no GPU at all**, you can still run a 2‑3 B model on CPU with 4‑bit quantization, but expect response times of 5‑15 seconds per token.
+
+---
+
+## 3. Install the Core Stack
+
+All of the following approaches assume you’re on **Linux** (Ubuntu 22.04 or newer) or **macOS** (Apple Silicon works well). Windows users can use WSL2 or Docker.
+
+### 3.1. Python & Virtual‑Env
+
+```bash
+# System dependencies
+sudo apt update && sudo apt install -y git curl wget python3-pip python3-venv
+
+# Create a clean venv
+python3 -m venv ~/.local/llm_venv
+source ~/.local/llm_venv/bin/activate
+
+# Upgrade pip
+pip install --upgrade pip
+```
+
+### 3.2. Choose a Runtime Library
+
+| Library | Why Use It | Typical Command |
+|---------|------------|-----------------|
+| **Transformers + Accelerate** (🤗) | Most flexible; works with HF Hub, quantization, LoRA, DeepSpeed, etc. | `pip install transformers accelerate bitsandbytes sentencepiece` |
+| **vLLM** | Very fast inference (C++/CUDA engine) – great for serving multiple users. | `pip install vllm` |
+| **Ollama** | One‑line binary that bundles model download, quantization, and a simple API. | `curl -L https://ollama.com/install.sh | sh` |
+| **LM Studio** (GUI) | Desktop UI + model manager; great for non‑programmers. | Download from https://lmstudio.ai |
+| **AutoGPTQ / GPTQ‑For‑LLaMa** | 4‑bit quantization for low‑VRAM setups. | `pip install auto-gptq` |
+
+> **Tip:** If you’re just testing, start with **Ollama** (no Python needed). When you need more control (custom prompts, LoRA, fine‑tuning), move to **Transformers+Accelerate** or **vLLM**.
+
+---
+
+## 4. Quantize (Optional but Often Necessary)
+
+Quantization reduces the model’s memory footprint dramatically:
+
+| Method | Bits | VRAM Reduction | Speed | Accuracy impact |
+|--------|------|----------------|-------|-----------------|
+| **FP16** | 16 | Baseline | Fast | Negligible |
+| **INT8** | 8 | ~2× smaller | Fast | Small (<1 % loss) |
+| **4‑bit (GPTQ / bitsandbytes)** | 4 | ~4‑5× smaller | Fast‑ish | 1‑3 % loss, acceptable for most chat tasks |
+| **3‑bit (AWQ)** | 3 | Even smaller | Fast | Slightly larger loss, still usable for 7‑B models |
+
+### 4.1. 4‑bit Quantization with `bitsandbytes`
+
+```bash
+pip install bitsandbytes==0.44.0  # version that supports CUDA 12.x
+
+# Example: load a 7B model in 4‑bit
+python - <<'PY'
+from transformers import AutoModelForCausalLM, AutoTokenizer
+import torch
+
+model_id = "mistralai/Mistral-7B-Instruct-v0.1"
+tokenizer = AutoTokenizer.from_pretrained(model_id)
+
+model = AutoModelForCausalLM.from_pretrained(
+    model_id,
+    device_map="auto",
+    torch_dtype=torch.float16,
+    load_in_4bit=True,          # <-- this flag does the magic
+    quantization_config=bitsandbytes.nn.Int8Params(
+        compute_dtype=torch.float16,  # keep higher precision for matmuls
+    ),
+)
+
+prompt = "Explain quantum entanglement in two sentences."
+inputs = tokenizer(prompt, return_tensors="pt").to(model.device)
+output = model.generate(**inputs, max_new_tokens=80)
+print(tokenizer.decode(output[0], skip_special_tokens=True))
+PY
+```
+
+### 4.2. Using `auto-gptq` (offline quantization)
+
+```bash
+pip install auto-gptq
+
+# Quantize once (takes ~30‑60 min on a 3090)
+python - <<'PY'
+from auto_gptq import AutoGPTQForCausalLM
+from transformers import AutoTokenizer
+
+model_id = "TheBloke/Mistral-7B-Instruct-v0.1-GPTQ-4bit-32g"
+tokenizer = AutoTokenizer.from_pretrained(model_id)
+model = AutoGPTQForCausalLM.from_quantized(
+    model_id,
+    device="cuda:0",
+    use_safetensors=True,
+    quantize_config={"bits": 4, "group_size": 128, "desc_act": False},
+)
+PY
+```
+
+---
+
+## 5. Quick‑Start Inference Scripts
+
+Below are three “plug‑and‑play” snippets you can copy‑paste.
+
+### 5.1. Plain Transformers (CPU/GPU)
+
+```python
+from transformers import AutoModelForCausalLM, AutoTokenizer
+import torch
+
+model_name = "google/gemma-2b-it"
+tokenizer = AutoTokenizer.from_pretrained(model_name)
+
+# Use device_map="auto" for multi‑GPU; otherwise set device="cuda"
+model = AutoModelForCausalLM.from_pretrained(
+    model_name,
+    device_map="auto",
+    torch_dtype=torch.float16,
+)
+
+def chat(prompt, max_new=256):
+    inputs = tokenizer(prompt, return_tensors="pt").to(model.device)
+    output = model.generate(**inputs, max_new_tokens=max_new, do_sample=True, temperature=0.7)
+    return tokenizer.decode(output[0], skip_special_tokens=True)
+
+print(chat("Write a short poem about a rainy night."))
+```
+
+### 5.2. vLLM Server (best for multiple concurrent users)
+
+```bash
+# Install
+pip install vllm
+
+# Start the server (replace MODEL with your HF repo or local path)
+vllm serve mistralai/Mistral-7B-Instruct-v0.1 --tensor-parallel-size 1 --dtype bfloat16
+
+# In another terminal, query via curl
+curl http://127.0.0.1:8000/v1/completions \
+  -H "Content-Type: application/json" \
+  -d '{"model":"mistral","prompt":"Explain the significance of the Turing test in one sentence.","max_tokens":64}'
+```
+
+### 5.3. Ollama (zero‑code)
+
+```bash
+# Install Ollama (Linux/macOS)
+curl -L https://ollama.com/install.sh | sh
+
+# Pull a model (automatically quantized)
+ollama pull llama3:8b   # or mistral, gemma, phi3, etc.
+
+# Run a chat in the terminal
+ollama run llama3
+
+# Or query from Python
+pip install openai  # Ollama implements the OpenAI API
+python - <<'PY'
+import openai
+client = openai.OpenAI(base_url="http://127.0.0.1:11434/v1", api_key="none")
+resp = client.chat.completions.create(
+    model="llama3",
+    messages=[{"role":"user","content":"Give a 2‑sentence summary of the plot of *Inception*."}],
+)
+print(resp.choices[0].message.content)
+PY
+```
+
+---
+
+## 6. Optional: Add a Light‑Weight Web UI
+
+| UI | Install Command | Notes |
+|----|----------------|-------|
+| **Text Generation Web UI** (oobabooga) | `git clone https://github.com/oobabooga/text-generation-webui && cd text-generation-webui && pip install -r requirements.txt` | Supports all quantizations, LoRA, Gradio UI. |
+| **LM Studio** | Download binary, no code needed. | Works on Windows/macOS/Linux, auto‑downloads models. |
+| **FastChat** | `git clone https://github.com/lm-sys/FastChat && cd FastChat && pip install -e .` | Gives a ChatGPT‑style UI plus OpenAI‑compatible API. |
+| **OpenWebUI** | Docker: `docker run -d -p 3000:3000 ghcr.io/open-webui/open-webui` | Very clean UI, can mount local model folder. |
+
+**Example: Text Generation Web UI with a 4‑bit model**
+
+```bash
+cd text-generation-webui
+python server.py \
+  --model-dir /path/to/models \
+  --model Mistral-7B-Instruct-v0.1 \
+  --load-in-4bit \
+  --no-stream
+```
+
+Open `http://localhost:7860` in a browser and start chatting.
+
+---
+
+## 7. (Advanced) Fine‑Tuning / LoRA on Your Own Data
+
+If you need a model that knows your company’s jargon or a specialized domain, you can do **parameter‑efficient fine‑tuning** (LoRA) without re‑training the whole network.
+
+```bash
+pip install peft   # Parameter‑Efficient Fine‑Tuning library
+```
+
+```python
+from transformers import AutoModelForCausalLM, AutoTokenizer
+from peft import LoraConfig, get_peft_model, prepare_model_for_int8_training
+
+model_name = "mistralai/Mistral-7B-Instruct-v0.1"
+tokenizer = AutoTokenizer.from_pretrained(model_name)
+
+model = AutoModelForCausalLM.from_pretrained(
+    model_name,
+    device_map="auto",
+    load_in_8bit=True,        # or load_in_4bit=True
+)
+
+model = prepare_model_for_int8_training(model)
+
+lora_cfg = LoraConfig(
+    r=16,
+    lora_alpha=32,
+    target_modules=["q_proj", "v_proj"],  # check the model’s layer names
+    lora_dropout=0.05,
+    bias="none",
+)
+
+model = get_peft_model(model, lora_cfg)
+
+# Now fine‑tune with any Trainer‑compatible dataset
+from transformers import Trainer, TrainingArguments
+
+training_args = TrainingArguments(
+    output_dir="./lora-mistral",
+    per_device_train_batch_size=2,
+    num_train_epochs=3,
+    learning_rate=2e-4,
+    fp16=True,
+)
+
+trainer = Trainer(
+    model=model,
+    args=training_args,
+    train_dataset=your_hf_dataset["train"],
+)
+
+trainer.train()
+```
+
+After training, save only the LoRA adapters (tiny ~10 MB) and reload them later:
+
+
+
+
+==================== [GROQ: qwen] qwen/qwen3.8-27b ====================
+# Setting Up a Local Model
+
+Here are the most common ways to run a local LLM (Large Language Model) on your own machine.
+
+---
+
+## Option 1: Ollama (Easiest)
+
+**Requirements:** 8GB RAM minimum, 16GB+ recommended. GPU helps but isn't required.
+
+```bash
+# Install Ollama
+# macOS
+brew install ollama
+
+# Linux
+curl -fsSL https://ollama.com/install.sh | sh
+
+# Windows: download installer from https://ollama.com
+```
+
+```bash
+# Pull and run a model
+ollama run llama3.1
+ollama run mistral
+ollama run gemma2
+ollama run phi3
+```
+
+To list available models:
+```bash
+ollama list
+ollama pull qwen2.5:7b
+```
+
+It gives you a server with an OpenAI-compatible API at `http://localhost:11434`.
+
+---
+
+## Option 2: LM Studio (GUI, No Terminal)
+
+1. Download from [lmstudio.ai](https://lmstudio.ai)
+2. Search for a model in the built-in browser
+3. Download it (GGUF format)
+4. Select it and hit "Chat"
+
+Great for users who prefer a graphical interface.
+
+---
+
+## Option 3: llama.cpp (More Control)
+
+```bash
+# Clone
+git clone https://github.com/ggerganov/llama.cpp
+cd llama.cpp
+
+# Build
+cmake -B build
+cmake --build build --config Release
+
+# Convert model (example for LLaMA)
+# Download a GGUF quantized model from HuggingFace
+# e.g. from https://huggingface.co/bartowski/Llama-3-8B-GGUF
+
+# Run
+./build/bin/llama-cli -m model.gguf
+```
+
+Use `llama-server` if you want an API endpoint.
+
+---
+
+## Hardware Guidelines
+
+| Model Size | Min RAM | Recommended | Notes |
+|-----------|---------|-------------|-------|
+| 3–4B params | 8 GB | 16 GB | Fast on CPU |
+| 7–8B params | 12 GB | 24 GB | Comfortable with GPU |
+| 13B params | 16 GB | 32 GB | GPU strongly recommended |
+| 70B params | 64 GB+ | 80 GB+ (GPU) | Multi-GPU or A100 class |
+
+**GPU tips:**
+- NVIDIA: Use CUDA build. VRAM should be ≥ model size in GB for 4-bit quantization.
+- Apple Silicon: M1/M2/M3 Unified Memory works very well. An M3 Max with 64GB can run 70B models.
+
+---
+
+## Choosing Model Quantization
+
+GGUF quantization levels:
+
+- **Q4_K_M** — best balance of quality/size (default recommendation)
+- **Q5_K_M** — slightly better quality, ~20% larger
+- **Q8_0** — near-lossless, ~2× Q4 size
+
+---
+
+## Using It as an API (for apps)
+
+Ollama's API is OpenAI-compatible:
+
+```python
+from openai import OpenAI
+
+client = OpenAI(base_url="http://localhost:11434/v1", api_key="ollama")
+
+response = client.chat.completions.create(
+    model="llama3.1",
+    messages=[{"role": "user", "content": "Hello!"}]
+)
+print(response.choices[0].message.content)
+```
+
+---
+
+## Quick Recommendation
+
+| Your situation | Go with |
+|---|---|
+| Just want to try it out | **Ollama** or **LM Studio** |
+| Building an app / need API | **Ollama** |
+| Need max performance / custom config | **llama.cpp** |
+| Apple Silicon, lots of RAM | Any of the above (they all support Metal) |
+
+Want help with a specific use case or hardware setup?
+
+
+================= [OPENROUTER: meta] meta/muse-ember-1.1:free =================
+Setting up a local LLM (like Llama, Qwen, DeepSeek) is easiest with **Ollama** or **LM Studio**. You don't need to code.
+
+Once installed, you can chat with it completely offline on your own PC.
+
+### 1. Check if your PC can run it
+
+Rule of thumb for quantized models (Q4):
+
+| Model Size | RAM/VRAM Needed | Good For |
+|---|---|---|
+| 3B | ~3 GB | Fast chat, laptops without GPU |
+| 7-8B | ~6 GB | **Best starting point** - chat, coding, writing |
+| 14B | ~10 GB | Smarter reasoning |
+| 32B | ~20 GB | Near GPT-4 level, needs good GPU |
+| 70B | ~40 GB | 2x high-end GPUs |
+
+You don't need a GPU, but a GPU with 8GB+ VRAM makes it 10-20x faster. Apple M1/M2/M3/M4 Macs are excellent for this.
+
+### 2. Easiest Method: Ollama (Recommended)
+
+Works on Windows, Mac, and Linux. 2 minutes to set up.
+
+**Install:**
+
+**Windows (PowerShell):**
+```powershell
+irm https://ollama.com/install.ps1 | iex
+```
+
+**Mac:**
+Download from [ollama.com](https://ollama.com) or run:
+```bash
+brew install ollama
+```
+
+**Linux:**
+```bash
+curl -fsSL https://ollama.com/install.sh | sh
+```
+
+**Run your first model:**
+
+```bash
+ollama run llama3.1:8b
+```
+Ollama will download it (~4.7GB) the first time, then start a chat. Type `/bye` to exit.
+
+Try other popular models:
+```bash
+ollama run qwen2.5:7b      # Great all-rounder, multilingual
+ollama run qwen2.5-coder:7b # Best for coding
+ollama run phi3             # Small and fast from Microsoft
+ollama run deepseek-r1:8b   # Reasoning model (thinks out loud)
+ollama run gemma3:4b        # Google's model, can see images
+```
+
+Manage your models:
+```bash
+ollama list        # see downloaded models
+ollama pull llama3.1:8b  # download without chatting
+ollama rm llama3.1:8b    # delete a model
+```
+
+### 3. Easiest GUI Method: LM Studio
+
+If you prefer a ChatGPT-like interface instead of terminal:
+
+1. Download **LM Studio** from lmstudio.ai (Windows/Mac/Linux)
+2. Open it -> Go to the magnifying glass (Discover) tab
+3. Search for `Llama 3.1 8B` or `Qwen2.5 7B` and download the version labeled **GGUF Q4_K_M**
+4. Go to Chat tab, select the model at the top, and start chatting
+
+LM Studio also lets you toggle GPU acceleration and start a local server with one click.
+
+### 4. Use it in your Code / Apps (API)
+
+Ollama automatically runs a server at `http://localhost:11434` that is compatible with OpenAI's API.
+
+Test it with curl:
+```bash
+curl http://localhost:11434/api/chat -d '{
+  "model": "llama3.1:8b",
+  "messages": [{"role": "user", "content": "Write a haiku about coding"}]
+}'
+```
+
+In Python:
+```python
+from openai import OpenAI
+
+client = OpenAI(
+    base_url='http://localhost:11434/v1',
+    api_key='ollama', # not needed, but required by library
+)
+
+response = client.chat.completions.create(
+    model="llama3.1:8b",
+    messages=[{"role": "user", "content": "Hello! Who are you?"}]
+)
+print(response.choices[0].message.content)
+```
+
+You can plug this same address into VS Code extensions like Continue/Cline, Chatbox, or Open WebUI.
+
+Want a ChatGPT-style web UI for Ollama?
+```bash
+docker run -d --pull=always -p 3000:8080 --add-host=host.docker.internal:host-gateway -v open-webui:/app/backend/data ghcr.io/open-webui/open-webui:main
+```
+Then open `http://localhost:3000`
+
+### Which model should you start with?
+
+**Don't know what to pick? Do this:**
+* **General chat/writing:** `llama3.1:8b` or `qwen2.5:7b`
+* **Coding:** `qwen2.5-coder:7b`
+* **Low RAM laptop:** `phi3` or `llama3.2:3b`
+* **Have 16GB+ VRAM:** `qwen2.5:32b`
+
+### Troubleshooting Tips
+
+1.  **Very slow?** The model is running on CPU. Make sure your GPU is detected. On LM Studio, set "GPU Offload" to Max. Close Chrome/games to free VRAM.
+2.  **Out of memory?** Download a smaller model or a more quantized version (Q4_K_M uses half the RAM of Q8).
+3.  **Model not downloading?** You need internet for the *first* download only. After that it works 100% offline.
+
+---
+
+Tell me your OS (Windows/Mac/Linux) and your GPU/RAM, and I'll give you the exact model you should run for best speed.
+
+
+================= [OPENROUTER: nvidia] nvidia/nemotron-3-ultra-550b-a55b:free =================
+Setting up a local LLM (Large Language Model) has become significantly easier in the last year. The "best" way depends on your **hardware**, **technical comfort level**, and **use case** (chatting, coding, RAG, API server).
+
+Here is a comprehensive guide, ordered from **easiest to most advanced**.
+
+---
+
+### 🖥️ Step 0: Check Your Hardware (The Bottleneck)
+Local LLMs run on **RAM (System Memory)** or **VRAM (GPU Memory)**. You generally need enough memory to hold the *quantized* model weights + context window (KV cache).
+
+| Hardware Spec | Recommended Max Model Size (Quantized) | Performance Tier |
+| :--- | :--- | :--- |
+| **8 GB RAM (No GPU / Integrated)** | 3B – 7B (q4) | Slow / CPU only |
+| **16 GB RAM (No GPU / Apple Silicon)** | 7B – 13B (q4/q5) | Good (Apple M-series unified mem is fast) |
+| **24 GB VRAM (e.g., RTX 3090/4090)** | 13B – 34B (q4/q5) | **Fast** (GPU offload) |
+| **48 GB+ VRAM (Dual 3090/4090 or A6000)** | 70B (q4/q5) | **Very Fast** |
+| **CPU Only (32GB+ RAM)** | 70B (q4) | Slow (tokens/sec) |
+
+**Key Concept: Quantization**
+Models are compressed (quantized) from 16-bit (FP16) down to 4-bit (Q4_K_M), 5-bit, or 8-bit.
+*   **Q4_K_M / Q5_K_M**: The "sweet spot" for quality vs. size. **Start here.**
+*   **Q8_0**: Near original quality, ~2x size of Q4.
+*   **FP16/BF16**: Original weights. Huge, usually unnecessary for local inference.
+
+---
+
+### 🥇 Option 1: The "It Just Works" GUI Apps (Best for Beginners)
+These bundle the model runner (`llama.cpp`), a model downloader, and a Chat UI in one installer.
+
+#### **A. LM Studio (Windows / Mac / Linux)**
+*   **Best for:** Discovering models, easy GUI, built-in local OpenAI-compatible API server.
+*   **Steps:**
+    1.  Download from [lmstudio.ai](https://lmstudio.ai/).
+    2.  Open app -> Search bar (top left) -> Type model name (e.g., `llama-3`, `phi-3`, `qwen2`, `codestral`).
+    3.  Select a **Q4_K_M** or **Q5_K_M** quant (usually top result).
+    4.  Click **Download**.
+    5.  Go to **Chat** tab (left sidebar) -> Select model -> Chat.
+    6.  *(Optional)* Go to **Developer** tab (left sidebar) -> "Start Server" -> Gives you `http://localhost:1234/v1` for coding tools (Continue, Cursor, Open WebUI).
+
+#### **B. Jan (Windows / Mac / Linux) — *Open Source Alternative***
+*   **Best for:** Privacy-first, fully open source, clean UI, supports extensions.
+*   **Steps:** Similar to LM Studio. Download from [jan.ai](https://jan.ai/).
+
+#### **C. GPT4All (Windows / Mac / Linux)**
+*   **Best for:** Absolute simplicity, runs on very old hardware (CPU only focus).
+*   **Steps:** Download from [gpt4all.io](https://gpt4all.io/). Curated model list, one-click install.
+
+---
+
+### 🥈 Option 2: The "Standard" CLI / API Server (Best for Developers/Servers)
+#### **Ollama (Mac / Linux / Windows (WSL2 preferred))**
+*   **Best for:** Headless servers, Docker containers, CLI lovers, easy API integration (`localhost:11434`).
+*   **Install:**
+    *   **Mac/Windows:** Installer from [ollama.com](https://ollama.com/).
+    *   **Linux:** `curl -fsSL https://ollama.com/install.sh | sh`
+*   **Usage:**
+    ```bash
+    # Pull a model (auto-chooses best quant for your VRAM/RAM usually)
+    ollama run llama3          # 8B model
+    ollama run phi3            # 3.8B Microsoft model (great for size)
+    ollama run qwen2:7b        # 7B Strong multilingual
+    ollama run codellama:13b   # Coding specialist
+
+    # Run as background API server
+    ollama serve
+    ```
+*   **Custom Models:** Create a `Modelfile` (like a Dockerfile) to set system prompts, parameters, or load local GGUF files.
+
+---
+
+### 🥉 Option 3: The "Power User" Web UIs (Best for Features/RAG/Agents)
+These are frontends that connect to a **backend runner** (like Ollama, LM Studio, vLLM, or Text-Generation-Inference).
+
+| UI | Best For | Backend Support |
+| :--- | :--- | :--- |
+| **Open WebUI** | **Best all-rounder.** RAG (documents), Web Search, Image Gen, Pipelines, Multi-user, OpenAI API compatible. | Ollama, OpenAI API, vLLM, TGI |
+| **Text-Generation-WebUI (Oobabooga)** | Maximum parameter control, LoRA training/merging, model mixing, extensions. | llama.cpp, ExLlamaV2, Transformers, GPTQ, AWQ |
+| **AnythingLLM** | Enterprise RAG, Workspaces, Agents, Desktop installer available. | Ollama, LM Studio, OpenAI, Azure |
+
+**Quick Start Open WebUI (via Docker - Recommended):**
+```bash
+docker run -d -p 3000:8080 \
+  -v open-webui:/app/backend/data \
+  --name open-webui \
+  --restart always \
+  ghcr.io/open-webui/open-webui:main
+```
+*Then open `http://localhost:3000`, create admin account, go to Settings -> Connections -> Ensure Ollama URL is `http://host.docker.internal:11434` (or your LAN IP).*
+
+---
+
+### 🏎️ Option 4: Maximum Speed / Throughput (Advanced)
+If you have **NVIDIA GPUs** and need maximum tokens/sec or concurrent users:
+
+1.  **llama.cpp (CPU/Apple Metal/Partial GPU):** The engine behind LM Studio/Ollama/Jan. Best for Apple Silicon (Metal) and CPU offloading (split layers CPU/GPU).
+2.  **ExLlamaV2 (NVIDIA Only):** **Fastest** for single-user inference on consumer GPUs (RTX 30/40 series). Supports 4-bit/5-bit/8-bit GPTQ/EXL2. Use via Text-Generation-WebUI.
+3.  **vLLM / TGI (Text Generation Inference):** **Production grade.** PagedAttention, Continuous Batching. Best for **serving multiple users simultaneously** (high throughput). Requires Linux + NVIDIA (CUDA 12+).
+
+---
+
+### 📦 How to Find Models (Hugging Face)
+Almost all local tools pull from **Hugging Face (hf.co)**.
+Search for the model name + **`GGUF`** (for llama.cpp/Ollama/LM Studio) or **`GPTQ` / `AWQ` / `EXL2`** (for ExLlamaV2/vLLM).
+
+**Top Recommendations (Mid-2024):**
+
+| Category | Model (Search this on HF) | Why? |
+| :--- | :--- | :--- |
+| **General Chat (Small)** | `Phi-3-mini-4
+
+
+================= [OPENROUTER: nvidiaVl] nvidia/nemotron-3.5-super-vl:free =================
+Setting up a **local AI/language model** (LLM) means running the model on your own computer instead of using a cloud API like OpenAI or Anthropic. This keeps your data private, works offline, and avoids per-token fees.
+
+Below is a practical guide for the most common scenario: running a local LLM. If you meant a different kind of model (scikit-learn, PyTorch, 3D, etc.), let me know and I can adjust.
+
+---
+
+## 1. Check Your Hardware
+
+| Model Size | RAM (System) | GPU VRAM (recommended) | Notes |
+|------------|--------------|------------------------|-------|
+| 1B–3B      | 8 GB         | 2–4 GB                 | Runs on most laptops |
+| 7B–8B      | 16 GB        | 6–8 GB                 | Good general-purpose |
+| 13B–14B    | 24–32 GB     | 10–12 GB               | Needs a decent GPU or lots of RAM |
+| 30B–70B    | 64–128 GB    | 24–80 GB               | Usually needs a data-center GPU or extreme quantization |
+
+- **CPU-only** is possible but slow.
+- **NVIDIA GPUs** (CUDA) have the best support. Apple Silicon (M1/M2/M3) works great via Metal. AMD works via ROCm/Vulkan.
+
+---
+
+## 2. Choose a Frontend
+
+### Option A: Ollama (Easiest, command-line)
+Best if you want to get running in 2 minutes.
+
+**Install**
+- **macOS / Linux:**  
+  ```bash
+  curl -fsSL https://ollama.com/install.sh | sh
+  ```
+- **Windows:** Download the installer from [ollama.com](https://ollama.com)
+
+**Run a model**
+```bash
+ollama run llama3.2
+```
+Ollama will download the model (about 2–4 GB for a 3B model) and start a chat session in your terminal.
+
+**Common commands**
+```bash
+ollama list              # see installed models
+ollama pull mistral      # download another model
+ollama run mistral "Explain quantum physics simply"
+```
+
+**Run as an API server** (so your code can talk to it):
+```bash
+ollama serve
+```
+Then in Python:
+```python
+import requests
+
+r = requests.post("http://localhost:11434/api/generate", json={
+    "model": "llama3.2",
+    "prompt": "Why is the sky blue?",
+    "stream": False
+})
+print(r.json()["response"])
+```
+
+---
+
+### Option B: LM Studio (Best GUI)
+Best if you prefer clicking buttons and browsing models visually.
+
+1. Download from [lmstudio.ai](https://lmstudio.ai).
+2. Install and open it.
+3. Use the built-in model browser or search **Hugging Face** for GGUF models (e.g., `Llama-3.2-3B-Instruct-Q4_K_M.gguf`).
+4. Download the model, then click **Load Model** and chat in the UI.
+5. It can also spin up a local API server at `http://localhost:1234` compatible with OpenAI’s client library.
+
+---
+
+### Option C: llama.cpp / text-generation-webui (Advanced)
+Best if you want maximum control, custom quantization, or to integrate into your own C++/Python project.
+
+- **llama.cpp:** The underlying C++ library many tools use. You can compile it yourself for CUDA/Metal/CLBlast.
+- **text-generation-webui (Oobabooga):** A feature-rich web interface with extensions, LoRA support, and API endpoints.
+
+These require more setup (Python environment, `pip install`, sometimes compiling from source).
+
+---
+
+## 3. Where to Find Models
+
+| Source | Best For |
+|--------|----------|
+| **Ollama library** | Quick `ollama pull` commands |
+| **Hugging Face** | Thousands of community models; look for `.gguf` files for local use |
+| **LM Studio discovery** | Curated, verified GGUF models |
+
+**Look for quantized models** (e.g., `Q4_K_M`, `Q8_0`). Quantization compresses the model so it uses less RAM/VRAM with minimal quality loss. `Q4_K_M` is the default sweet spot.
+
+---
+
+## 4. Example: Full Setup Workflow (Ollama + Python)
+
+```bash
+# 1. Install Ollama (see above)
+# 2. Pull a small, capable model
+ollama pull llama3.2:3b
+
+# 3. Start the API server in one terminal
+ollama serve
+
+# 4. In another terminal or script, call it
+```
+
+**Python client (using `ollama` Python package):**
+```bash
+pip install ollama
+```
+
+```python
+import ollama
+
+response = ollama.chat(model='llama3.2', messages=[
+    {'role': 'user', 'content': 'Write a short haiku about local AI.'},
+])
+print(response['message']['content'])
+```
+
+---
+
+## 5. Tips for Better Performance
+
+1. **Use a GPU if you have one.** Ollama auto-detects NVIDIA CUDA and Apple Metal.
+2. **Close memory-heavy apps** (browsers, games) before loading large models.
+3. **Choose the right size.** A 3B or 8B model often answers general questions well enough and runs much faster than a 70B model.
+4. **Use quantized GGUF models** if downloading manually from Hugging Face.
+5. **For long documents**, look into **RAG** (Retrieval-Augmented Generation) tools like AnythingLLM, LocalAI, or Obsidian + Local
+
+
+================= [OPENROUTER: flint] recursive/flint-v1.1:free =================
+The term "local model" can refer to several different concepts depending on the context. To provide a useful answer, I need clarification! Here are common interpretations:
+
+---
+
+### 🔍 **Possible Meanings:**
+1. **Machine Learning (ML) Model**  
+   - Running a pre-trained or custom ML model (e.g., PyTorch, TensorFlow) **on your local machine** instead of using cloud APIs (e.g., Hugging Face, AWS, or Azure).  
+   - Example: Setting up a local script to load a model like `BERT` via Hugging Face Transformers.
+
+2. **Model Server**  
+   - Deploying a model-serving tool (e.g., TensorFlow Serving, vLLM, or TorchServe) **locally** to expose models via APIs.  
+   - Example: Running a local server to query a model for predictions.
+
+3. **Configuration File**  
+   - Setting up a file (e.g., `model.json`, `config.yaml`) that defines a model’s parameters (e.g., for AutoML or cloud services like Vertex AI).
+
+4. **Other Contexts**  
+   - Physical models (e.g., engineering scale models).  
+   - Software design models (e.g., UML files).
+
+---
+
+### 🛠️ **To Help You Better:**
+Please specify:  
+- **What type of model?** (e.g., "a Hugging Face model," "a TensorFlow model," "a PyTorch model")  
+- **What do you want to achieve?** (e.g., "run inference locally," "deploy a server," "configure a YAML file")  
+
+Example:  
+> "How to run a [Meta's Llama 2](https://huggingface.co/meta-llama/Llama-2-7b-chat-hf) model locally using Hugging Face Transformers?"
+
+Let me know, and I’ll give you a step-by-step guide! 😊
+
+
+================= [OPENROUTER: gemma] google/gemma-4-31b-it:free =================
+
+[OpenRouter (gemma) Error]: Provider returned error
+
+================= [OPENROUTER: auto] openrouter/free =================
+Setting up a "local model" can mean different things depending on your goal. To give you the most useful guidance, I’ll cover the **most common interpretations** of this phrase. If none match your use case, reply with more details (e.g., *"I want to run Llama 3 locally"* or *"I need to train a custom model on my laptop"*), and I’ll refine the answer!
+
+---
+
+### 🔍 First: What Do You Mean by "Local Model"?
+Here are the top scenarios. **Check which fits your need**:
+
+| Scenario | Description | Tools/Examples |
+|----------|-------------|----------------|
+| **1. Run a pre-trained AI model locally** (e.g., for chatbots, image generation, or NLP) | Download a ready-made model (like Llama, Stable Diffusion, BERT) and run it on your computer instead of using cloud APIs. | Hugging Face, Ollama, LM Studio |
+| **2. Train a custom model locally** | Build a model (e.g., for regression, classification) using your own data on your machine. | PyTorch, TensorFlow, scikit-learn |
+| **3. Deploy a model to a local server** | Host a model as a REST API on your machine (e.g., for a mobile app or local app). | Flask, FastAPI, Docker |
+
+---
+
+## 🚀 Scenario 1: Run a Pre-Trained Model Locally (Most Common)
+This is for using models like **LLMs (Llama, Mistral), image generators (Stable Diffusion), or NLP tools (BERT)** without cloud services.
+
+### ✅ Step-by-Step (Works for LLMs, Image Models, etc.)
+#### **Option A: Use Ollama (Easiest for LLMs)**
+Ideal for **text-based models** (Llama, Mistral, etc.).
+1. **Install Ollama**:
+   - macOS: `brew install ollama`
+   - Linux: `curl -fsSL https://ollama.com/install.sh | sh`
+   - Windows: Download from [ollama.com](https://ollama.com)
+2. **Pull a model** (e.g., Llama 3):
+   ```bash
+   ollama pull llama3
+   ```
+3. **Run it locally**:
+   ```bash
+   ollama run llama3
+   ```
+✅ Done! Now chat with the model in your terminal.
+
+#### **Option B: Hugging Face Transformers (For Python-based models)**
+Use this for **NLP, vision, or custom pipelines** (e.g., BERT, Stable Diffusion).
+
+##### Step 1: Install requirements
+```bash
+pip install transformers torch accelerate
+```
+
+##### Step 2: Run a model (example: Llama via Hugging Face)
+```python
+from transformers import AutoModelForCausalLM, AutoTokenizer
+
+model_name = "meta-llama/Meta-Llama-3-8B"  # Requires approval on Hugging Face
+tokenizer = AutoTokenizer.from_pretrained(model_name)
+model = AutoModelForCausalLM.from_pretrained(model_name, device_map="auto")
+
+inputs = tokenizer("Hello!", return_tensors="pt").to("cuda")  # Use "cpu" if no GPU
+outputs = model.generate(**inputs, max_new_tokens=50)
+print(tokenizer.decode(outputs[0]))
+```
+⚠️ **Note**: Some models (like Llama) require [access approval](https://huggingface.co/docs/hub/en/models-lora#model-access) on Hugging Face.
+
+##### Step 3: Use a GUI tool (No coding)
+- **[LM Studio](https://lmstudio.ai)**: Download, search for a model (e.g., "Llama 3"), and chat locally.
+- **[Text Generation WebUI](https://github.com/oobabooga/text-generation-webui)**: For advanced users.
+
+---
+
+## 🛠️ Scenario 2: Train a Custom Model Locally
+Use this to create a model from your data (e.g., spam detection, image classifier).
+
+### ✅ Minimal Example (scikit-learn)
+1. **Install libraries**:
+   ```bash
+   pip install scikit-learn pandas numpy
+   ```
+2. **Train a model** (e.g., classify iris flowers):
+   ```python
+   from sklearn.datasets import load_iris
+   from sklearn.model_selection import train_test_split
+   from sklearn.ensemble import RandomForestClassifier
+
+   # Load data
+   data = load_iris()
+   X, y = data.data, data.target
+
+   # Split data
+   X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2)
+
+   # Train model
+   model = RandomForestClassifier()
+   model.fit(X_train, y_train)
+
+   # Evaluate
+   print(model.score(X_test, y_test))  # ~95% accuracy
+   ```
+3. Save the model:
+   ```python
+   import joblib
+   joblib.dump(model, "iris_model.pkl")
+   ```
+
+### 🔧 For deep learning (PyTorch/TensorFlow)
+- **PyTorch**: [PyTorch Tutorials](https://pytorch.org/tutorials/)
+- **TensorFlow**: [TensorFlow Quickstart](https://www.tensorflow.org/guide/quickstart/beginner)
+
+---
+
+## 🌐 Scenario 3: Deploy a Model to a Local Server
+Use this to expose a model as a local API (e.g., for a mobile app or frontend).
+
+### ✅ Example: Serve a Hugging Face model with Flask
+1. **Install**:
+   ```bash
+   pip install flask transformers
+   ```
+2. **Create `app.py`**:
+   ```python
+   from flask import Flask
+   from transformers import pipeline
+
+   model
+
+==================== BENCHMARK SUMMARY ====================
+┌─────────┬──────────────┬────────────┬──────────────────────────────────────────┬───────────┬────────────┬──────────────┬───────────────┬───────────────┬──────────────────┬──────────────┬───────────────┐
+│ (index) │ Provider     │ Alias      │ Model                                    │ TTFT (ms) │ Total (ms) │ Input Tokens │ Cached Tokens │ Output Tokens │ Reasoning Tokens │ Total Tokens │ Speed (tok/s) │
+├─────────┼──────────────┼────────────┼──────────────────────────────────────────┼───────────┼────────────┼──────────────┼───────────────┼───────────────┼──────────────────┼──────────────┼───────────────┤
+│ 0       │ 'Groq'       │ 'gpt20b'   │ 'openai/gpt-oss-20b'                     │ 622       │ 2749       │ 78           │ 0             │ 2006          │ 18               │ 2084         │ 930.5         │
+│ 1       │ 'Groq'       │ 'gpt120b'  │ 'openai/gpt-oss-120b'                    │ 532       │ 6935       │ 78           │ 0             │ 3072          │ 46               │ 3150         │ 478           │
+│ 2       │ 'Groq'       │ 'qwen'     │ 'qwen/qwen3.8-27b'                       │ 463       │ 2296       │ 47           │ 0             │ 1030          │ 132              │ 1077         │ 487           │
+│ 3       │ 'OpenRouter' │ 'meta'     │ 'meta/muse-ember-1.1:free'               │ 6809      │ 14499      │ 15           │ 0             │ 1815          │ 606              │ 1830         │ 125.2         │
+│ 4       │ 'OpenRouter' │ 'nvidia'   │ 'nvidia/nemotron-3-ultra-550b-a55b:free' │ 9548      │ 79006      │ 23           │ 0             │ 2000          │ 197              │ 2023         │ 25.3          │
+│ 5       │ 'OpenRouter' │ 'nvidiaVl' │ 'nvidia/nemotron-3.5-super-vl:free'      │ 8051      │ 17763      │ 23           │ 0             │ 2000          │ 731              │ 2023         │ 112.6         │
+│ 6       │ 'OpenRouter' │ 'flint'    │ 'recursive/flint-v1.1:free'              │ 70040     │ 93350      │ 9            │ 0             │ 1457          │ 1298             │ 1466         │ 15.6          │
+│ 7       │ 'OpenRouter' │ 'auto'     │ 'recursive/flint-v1.1:free'              │ 47387     │ 94672      │ 9            │ 0             │ 2000          │ 1015             │ 2009         │ 21.1          │
+└─────────┴──────────────┴────────────┴──────────────────────────────────────────┴───────────┴────────────┴──────────────┴───────────────┴───────────────┴──────────────────┴──────────────┴───────────────┘

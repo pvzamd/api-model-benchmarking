@@ -1,0 +1,53 @@
+==================== ASKED QUESTION ====================
+Return ONLY valid JSON (no markdown fences, no commentary) with keys isPrime, factors, and reasoning for the number 1. Keep reasoning under 10 words.
+========================================================
+
+
+==================== [GROQ: gpt20b] openai/gpt-oss-20b ====================
+{"isPrime":false,"factors":[],"reasoning":"1 is neither prime nor composite."}
+
+
+==================== [GROQ: gpt120b] openai/gpt-oss-120b ====================
+{"isPrime":false,"factors":[],"reasoning":"1 is not prime; no prime factors"}
+
+
+==================== [GROQ: qwen] qwen/qwen3.8-27b ====================
+{"isPrime":false,"factors":[1],"reasoning":"By definition, primes must be greater than 1."}
+
+
+================= [OPENROUTER: meta] meta/muse-ember-1.1:free =================
+{"isPrime": false, "factors": [1], "reasoning": "One is neither prime nor composite."}
+
+
+================= [OPENROUTER: nvidia] nvidia/nemotron-3-ultra-550b-a55b:free =================
+{"isPrime": false, "factors": [1], "reasoning": "1 is neither prime nor composite"}
+
+
+================= [OPENROUTER: nvidiaVl] nvidia/nemotron-3.5-super-vl:free =================
+{"isPrime": false, "factors": [1], "reasoning": "1 is not prime by definition."}
+
+
+================= [OPENROUTER: flint] recursive/flint-v1.1:free =================
+{"isPrime":false,"factors":[1],"reasoning":"One is not prime by definition."}
+
+
+================= [OPENROUTER: gemma] google/gemma-4-31b-it:free =================
+
+[OpenRouter (gemma) Error]: Provider returned error
+
+================= [OPENROUTER: auto] openrouter/free =================
+{"isPrime": false, "factors": [1], "reasoning": "One has only one divisor."}
+
+==================== BENCHMARK SUMMARY ====================
+┌─────────┬──────────────┬────────────┬──────────────────────────────────────────┬───────────┬────────────┬──────────────┬───────────────┬───────────────┬──────────────────┬──────────────┬───────────────┐
+│ (index) │ Provider     │ Alias      │ Model                                    │ TTFT (ms) │ Total (ms) │ Input Tokens │ Cached Tokens │ Output Tokens │ Reasoning Tokens │ Total Tokens │ Speed (tok/s) │
+├─────────┼──────────────┼────────────┼──────────────────────────────────────────┼───────────┼────────────┼──────────────┼───────────────┼───────────────┼──────────────────┼──────────────┼───────────────┤
+│ 0       │ 'Groq'       │ 'gpt20b'   │ 'openai/gpt-oss-20b'                     │ 613       │ 681        │ 105          │ 0             │ 69            │ 39               │ 174          │ 976.4         │
+│ 1       │ 'Groq'       │ 'gpt120b'  │ 'openai/gpt-oss-120b'                    │ 611       │ 658        │ 105          │ 0             │ 65            │ 34               │ 170          │ 478.5         │
+│ 2       │ 'Groq'       │ 'qwen'     │ 'qwen/qwen3.8-27b'                       │ 358       │ 392        │ 75           │ 0             │ 172           │ 143              │ 247          │ 675.1         │
+│ 3       │ 'OpenRouter' │ 'meta'     │ 'meta/muse-ember-1.1:free'               │ 5574      │ 5736       │ 42           │ 0             │ 466           │ 418              │ 508          │ 81.2          │
+│ 4       │ 'OpenRouter' │ 'nvidia'   │ 'nvidia/nemotron-3-ultra-550b-a55b:free' │ 4706      │ 4870       │ 52           │ 0             │ 207           │ 180              │ 259          │ 42.5          │
+│ 5       │ 'OpenRouter' │ 'nvidiaVl' │ 'nvidia/nemotron-3.5-super-vl:free'      │ 1432      │ 1920       │ 52           │ 0             │ 180           │ 152              │ 232          │ 93.8          │
+│ 6       │ 'OpenRouter' │ 'flint'    │ 'recursive/flint-v1.1:free'              │ 5442      │ 6224       │ 36           │ 0             │ 154           │ 126              │ 190          │ 24.7          │
+│ 7       │ 'OpenRouter' │ 'auto'     │ 'nvidia/nemotron-3-ultra-550b-a55b:free' │ 3848      │ 4261       │ 52           │ 0             │ 187           │ 160              │ 239          │ 43.9          │
+└─────────┴──────────────┴────────────┴──────────────────────────────────────────┴───────────┴────────────┴──────────────┴───────────────┴───────────────┴──────────────────┴──────────────┴───────────────┘

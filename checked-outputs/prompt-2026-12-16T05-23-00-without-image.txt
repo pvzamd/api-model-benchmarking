@@ -1,0 +1,80 @@
+==================== ASKED QUESTION ====================
+Analyze the attached dashboard and answer these four checks strictly in a Markdown table:
+1. Discrepancy Check: Compare the 'Needs Improvement' count in the top KPI card against the 'PQT Performance Distribution' donut chart. Do the numbers match?
+2. Weighted Math Check: Using the 'Department Performance' table, calculate the weighted average of 'Avg PQT Score' across the 6 departments (weighted by 'Employees'). Compare your calculated result against the 'Total' row (8.2).
+3. Heatmap Row Check: In the 'KRA / Capability Heatmap', list every cell in the 'Timeliness' row that is strictly below 8.0, and state whether the 'Overall' value (8.0) is the exact unweighted average of the 6 department scores in that row.
+4. Timeline Check: Compare the selected period in the top-right dropdown filter with the 'Last Updated' timestamp at the bottom right and the x-axis of the 'PQT Trend' chart. Identify any logical date conflicts.
+========================================================
+
+
+==================== [GROQ: gpt20b] openai/gpt-oss-20b ====================
+I’m sorry, but I don’t have access to the dashboard image you mentioned, so I can’t perform the specific checks you requested. If you can provide the relevant numbers or a description of the dashboard contents, I’ll be happy to help you analyze them.
+
+
+==================== [GROQ: gpt120b] openai/gpt-oss-120b ====================
+**Unable to complete the requested analysis**
+
+I don’t have access to the visual content of the dashboard you referenced, so I cannot examine the KPI cards, charts, tables, heatmap, or timestamps needed to answer the four checks.
+
+If you can provide the relevant data points in text form (e.g., the numbers shown on the “Needs Improvement” card, the values in the “PQT Performance Distribution” donut chart, the rows of the “Department Performance” table, the scores in the “KRA / Capability Heatmap,” and the dates shown in the filter, “Last Updated” label, and “PQT Trend” chart), I’ll gladly perform the calculations and present the results in a Markdown table as you requested.
+
+
+==================== [GROQ: qwen] qwen/qwen3.8-27b ====================
+I don't see any attached dashboard (image or file) in your message — it appears the attachment didn't come through.
+
+**Could you please re-upload the dashboard image?** Once I can see it, I'll run all four checks and return the results in the Markdown table you requested.
+
+
+================= [OPENROUTER: meta] meta/muse-ember-1.1:free =================
+| # | Check | Status | Finding |
+|---|---|---|---|
+| 1 | Discrepancy Check: `Needs Improvement` KPI count vs. `PQT Performance Distribution` donut chart | Not verifiable | No dashboard image or KPI/donut values were provided, so the counts cannot be compared. |
+| 2 | Weighted Math Check: Department-weighted average of `Avg PQT Score` vs. `Total` row of 8.2 | Not verifiable | The 6 department rows with `Avg PQT Score` and `Employees` were not provided, so the weighted average cannot be calculated. |
+| 3 | Heatmap Row Check: `Timeliness` cells below 8.0 and whether `Overall` 8.0 is the unweighted average | Not verifiable | The `KRA / Capability Heatmap` department values for the `Timeliness` row were not provided, so cells below 8.0 cannot be listed and the average cannot be checked. |
+| 4 | Timeline Check: Top-right period dropdown vs. `Last Updated` timestamp vs. `PQT Trend` x-axis | Not verifiable | The selected period, `Last Updated` timestamp, and trend x-axis dates were not provided, so logical date conflicts cannot be identified. |
+
+
+================= [OPENROUTER: nvidia] nvidia/nemotron-3-ultra-550b-a55b:free =================
+I cannot analyze the dashboard because **no image or data was attached** to your message. Please provide the dashboard image (screenshot) or the raw data tables/charts so I can perform the four checks and return the Markdown table.
+
+
+================= [OPENROUTER: nvidiaVl] nvidia/nemotron-3.5-super-vl:free =================
+I don't see an attached dashboard image in your message. To perform the four checks and produce the Markdown table you requested, I'll need you to either:
+
+1. **Upload the dashboard image**, or  
+2. **Provide the specific values** from the dashboard, including:
+   - Top KPI card: 'Needs Improvement' count
+   - 'PQT Performance Distribution' donut chart: all segment labels and counts
+   - 'Department Performance' table: all 6 departments with 'Employees' and 'Avg PQT Score', plus the 'Total' row
+   - 'KRA / Capability Heatmap': the full 'Timeliness' row (all 6 departments) and the 'Overall' cell
+   - Top-right dropdown filter: selected period
+   - Bottom-right: 'Last Updated' timestamp
+   - 'PQT Trend' chart: x-axis date range
+
+Once you share the image or those details, I can generate the strict Markdown table with your requested analysis.
+
+
+================= [OPENROUTER: flint] recursive/flint-v1.1:free =================
+
+
+
+================= [OPENROUTER: gemma] google/gemma-4-31b-it:free =================
+
+[OpenRouter (gemma) Error]: Provider returned error
+
+================= [OPENROUTER: auto] openrouter/free =================
+
+
+==================== BENCHMARK SUMMARY ====================
+┌─────────┬──────────────┬────────────┬──────────────────────────────────────────┬───────────┬────────────┬──────────────┬───────────────┬───────────────┬──────────────────┬──────────────┬───────────────┐
+│ (index) │ Provider     │ Alias      │ Model                                    │ TTFT (ms) │ Total (ms) │ Input Tokens │ Cached Tokens │ Output Tokens │ Reasoning Tokens │ Total Tokens │ Speed (tok/s) │
+├─────────┼──────────────┼────────────┼──────────────────────────────────────────┼───────────┼────────────┼──────────────┼───────────────┼───────────────┼──────────────────┼──────────────┼───────────────┤
+│ 0       │ 'Groq'       │ 'gpt20b'   │ 'openai/gpt-oss-20b'                     │ 654       │ 710        │ 283          │ 0             │ 92            │ 30               │ 375          │ 979.6         │
+│ 1       │ 'Groq'       │ 'gpt120b'  │ 'openai/gpt-oss-120b'                    │ 544       │ 803        │ 283          │ 0             │ 173           │ 16               │ 456          │ 572.6         │
+│ 2       │ 'Groq'       │ 'qwen'     │ 'qwen/qwen3.8-27b'                       │ 378       │ 494        │ 260          │ 0             │ 171           │ 109              │ 431          │ 527           │
+│ 3       │ 'OpenRouter' │ 'meta'     │ 'meta/muse-ember-1.1:free'               │ 5400      │ 6232       │ 220          │ 0             │ 821           │ 506              │ 1041         │ 131.7         │
+│ 4       │ 'OpenRouter' │ 'nvidia'   │ 'nvidia/nemotron-3-ultra-550b-a55b:free' │ 3982      │ 5265       │ 242          │ 0             │ 164           │ 114              │ 406          │ 31.1          │
+│ 5       │ 'OpenRouter' │ 'nvidiaVl' │ 'nvidia/nemotron-3.5-super-vl:free'      │ 5102      │ 6459       │ 242          │ 0             │ 823           │ 608              │ 1065         │ 127.4         │
+│ 6       │ 'OpenRouter' │ 'flint'    │ 'recursive/flint-v1.1:free'              │ 'N/A'     │ 67352      │ 213          │ 0             │ 2000          │ 2248             │ 2213         │ 29.7          │
+│ 7       │ 'OpenRouter' │ 'auto'     │ 'meta/muse-ember-1.1:free'               │ 'N/A'     │ 11948      │ 220          │ 0             │ 2071          │ 1998             │ 2291         │ 173.3         │
+└─────────┴──────────────┴────────────┴──────────────────────────────────────────┴───────────┴────────────┴──────────────┴───────────────┴───────────────┴──────────────────┴──────────────┴───────────────┘

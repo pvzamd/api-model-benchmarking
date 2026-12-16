@@ -1,0 +1,319 @@
+==================== ASKED QUESTION ====================
+Describe what you see in this image and extract any visible text.
+[Image Attached: Yes (1826 KB base64)]
+========================================================
+
+
+[GROQ: gpt20b] Skipped (does not support image input)
+
+[GROQ: gpt120b] Skipped (does not support image input)
+
+==================== [GROQ: qwen] qwen/qwen3.8-27b ====================
+## Description
+
+The image is a composite of several cropped views of a single web‑based HR/People dashboard titled **"CTO – PQT Dashboard"** (PQT = *People • Quality • Technology*, with the tagline *Driving People Performance for a Stronger Technology Organization*). It uses a dark blue header bar and a light gray body with white card panels, arranged in a grid.
+
+The dashboard contains the following sections:
+
+1. **Top KPI strip** – five metric cards: *Overall PQT Score* (8.2/10, ↑ +0.3 vs Last Quarter), *Employees Evaluated* (245/260, 94% Completion), *Exceeds Expectations* (68%, 166 Employees), *Needs Improvement* (8%, 20 Employees), *PQT Completion* (94%, Self + Manager), and *Critical KPI Gaps* (12, KRA/KPIs below threshold).
+2. **Department Performance** – a table of departments with employee counts, average PQT scores, blue progress bars for completion %, and red/orange "Needs Attention %" values, plus a Total row (245, 8.2, 94%, 8%).
+3. **KRA / Capability Heatmap** – a color‑coded grid (green→yellow→orange→red) of capability areas (Productivity, Quality, Timeliness, Technical/Functional, Collaboration) scored across departments SE, IT, DWH, Security, MIS, QA and an Overall column.
+5. **PQT Performance Distribution** – a donut chart centered on "245 Employees" with legend: Exceeds Expectations 68% (166), Meets Expectations 24% (59), Needs Improvement 6% (15), Unsatisfactory 2% (5).
+6. **Self vs Manager Rating** – two bars (Self Rating 8.6 blue, Manager Rating 8.1 dark blue) with "Average Difference 0.5".
+7. **Top Attention Required** – a table listing department, area, issue and a colored count of employees (MIS/Timeliness, IT Operations/Productivity, Software Engineering/Quality, DWH/Delivery, Security/Compliance).
+8. **PQT Trend (Organization Average)** – a line chart rising 7.6 → 7.9 → 8.2 → 8.4 across Q1–Q4 FY26.
+9. **Rating Type Comparison (Future View)** – bars for Self Rating 8.6, Manager Rating 8.1, System Rating (Phase 2) 8.3.
+10. **Quick Insights** – four bullet icons with explanatory sentences.
+11. **Footer** – "PQT | Empowering People. Strengthening Technology." and "Last Updated: 15 Sep 2025 10:30 AM".
+
+## Extracted Visible Text
+
+**Header / Banner**
+- Dashboard
+- CTO – PQT
+- People • Quality • Technology
+- Driving People Performance for a Stronger Technology Organization
+- CTO
+- Q3 FY26 (Jul – Sep 2025)
+- All Departments
+
+**KPI Cards**
+- Overall PQT Score — 8.2 / 10 — ↑ + 0.3 vs Last Quarter
+- Employees Evaluated — 245 / 260 — 94% Completion
+- Exceeds Expectations — 68% — (166 Employees)
+- Needs Improvement — 8% — (20 Employees)
+- PQT Completion — 94% — Self + Manager
+- Critical KPI Gaps — 12 — KRA/KPIs below threshold
+
+**Department Performance**
+- Columns: Department | Employees | Avg PQT Score | Completion % | Needs Attention %
+- Software Engineering | 120 | 8.4 | 96% | 7%
+- IT Operations | 40 | 8.1 | 92% | 10%
+- DWH | 25 | 8.6 | 100% | 4%
+- Security | 20 | 8.7 | 95% | 5%
+- MIS | 18 | 7.9 | 89% | 17%
+- QA | 22 | 8.2 | 91% | 9%
+- Total | 245 | 8.2 | 94% | 8%
+
+**KRA / Capability Heatmap (Average Score by Department)**
+- Header: Capability Area | SE | IT | DWH | Security | MIS | QA | Overall
+- Productivity | 8.5 | 8.1 | 8.7 | 8.3 | 7.8 | 8.0 | 8.3
+- Quality | 8.4 | 8.6 | 8.8 | 9.0 | 8.0 | 8.2 | 8.5
+- Timeliness | 8.1 | 7.9 | 8.5 | 8.7 | 7.6 | 8.0 | 8.0
+- Technical / Functional | 8.6 | 8.2 | 8.9 | 8.8 | 7.9 | 8.3 | 8.4
+- Collaboration | 8.2 | 8.0 | 8.4 | 8.6 | 7.8 | 8.1 | 8.2
+
+**PQT Performance Distribution**
+- 245 Employees (center)
+- Exceeds Expectations 68% (166)
+- Meets Expectations 24% (59)
+- Needs Improvement 6% (15)
+- Unsatisfactory 2% (5)
+
+**Self vs Manager Rating**
+- 8.6 — Self Rating
+- 8.1 — Manager Rating
+- Average Difference — 0.5
+
+**Top Attention Required**
+- View All →
+- Columns: Department | Area | Issue | Employees
+- MIS | Timeliness | Low SLA achievement | 6
+- IT Operations | Productivity | Low task completion | 5
+- Software Engineering | Quality | High defect/rework | 4
+- DWH | Delivery | Sprint delivery below target | 2
+- Security | Compliance | Pending security closures | 2
+
+**PQT Trend (Organization Average)**
+- Y‑axis: Score (out of 10), scale 6–10
+- Points: 7.6 (Q1 FY26), 7.9 (Q2 FY26), 8.2 (Q3 FY26), 8.4 (Q4 FY26)
+
+**Rating Type Comparison (Future View)**
+- 8.6 — Self Rating
+- 8.1 — Manager Rating (visible as "Manger" in one cropped label)
+- 8.3 — System Rating (Phase 2)
+
+**Quick Insights**
+- Overall PQT improved by 0.3 compared to last quarter.
+- DWH and Security are top performing departments.
+- MIS needs focused attention (17% employees in improvement band).
+- Self and Manager ratings are well aligned (avg. difference 0.5).
+- 12 critical KPIs are below the defined threshold.
+
+**Footer**
+- PQT | Empowering People. Strengthening Technology.
+- Last Updated: 15 Sep 2025   10:30 AM
+
+*Note: A few labels appear only partially truncated in the cropped panels (e.g., "Manger Rating", "Rating Type Co…", "mparison (Future View)", "PQT 8.2 /10 + 0.3"); the values above reflect both the cropped and full‑width views of the same dashboard.*
+
+
+================= [OPENROUTER: meta] meta/muse-ember-1.1:free =================
+The image is a clean, professional data dashboard titled **"CTO – PQT Dashboard"**. It has a dark blue header bar at the top, white content cards on a very light gray/blue background, and a light footer.
+
+Below is a visual description section-by-section, followed by a full text extraction.
+
+### Visual Description
+
+**Header Bar (dark blue):**
+Left side shows "PQT" in large white text with "People • Quality • Technology" underneath. Center shows the main title and subtitle in white. Right side has two white dropdown filters and a "CTO" user label with a profile icon.
+
+**Top KPI Row - 6 white cards with icons and large colored numbers:**
+1.  Bar-chart icon (blue) - Overall PQT Score
+2.  People icon (blue) - Employees Evaluated
+3.  Trophy icon (yellow) - Exceeds Expectations
+4.  Warning triangle icon (red) - Needs Improvement
+5.  Target icon (green) - PQT Completion
+6.  Flag icon (yellow/orange) - Critical KPI Gaps
+
+**Middle Row - Left to Right:**
+1.  **Department Performance:** A table with 6 departments plus a Total row. Includes blue horizontal progress bars for Completion %. Needs Attention % is color-coded orange/red.
+2.  **PQT Performance Distribution:** A donut chart in the center labeled "245 Employees". The largest segment is green (68%), followed by blue, yellow, and a small red segment. A legend is to the right of the chart.
+3.  **Self vs Manager Rating:** A simple 2-bar chart. Left bar is light blue and taller, right bar is dark blue. Below it is a light-blue box showing the average difference.
+
+**Second Middle Row - Left to Right:**
+1.  **KRA / Capability Heatmap:** A color-coded matrix table. Rows are capability areas, columns are departments. Cells are green (high scores ~8.5-9.0), yellow (mid ~7.8-8.2), and light red (low ~7.6-7.9).
+2.  **Top Attention Required:** A table with 5 rows, each with a colored left border (red/yellow). Employee counts on the right are in red. A "View All →" link is in the top-right of the card.
+
+**Bottom Row - Left to Right:**
+1.  **PQT Trend (Organization Average):** A blue line graph trending upward from left to right across 4 quarters. Y-axis is 6 to 10.
+2.  **Rating Type Comparison (Future View):** A 3-bar chart. Light blue, dark blue, and purple bars.
+3.  **Quick Insights:** A list of 5 bullet points, each with a small green/blue/red icon to its left.
+
+**Footer (white/light gray strip):**
+Left side has a tagline. Right side has a last-updated timestamp and a refresh icon.
+
+---
+
+### Extracted Visible Text
+
+**Header**
+```
+PQT
+People • Quality • Technology
+
+CTO – PQT Dashboard
+Driving People Performance for a Stronger Technology Organization
+
+Q3 FY26 (Jul – Sep 2025) [dropdown]
+All Departments [dropdown]
+CTO
+```
+
+**Top KPI Cards**
+```
+Overall PQT Score
+8.2 /10
+↑ + 0.3
+vs Last Quarter
+
+Employees Evaluated
+245 / 260
+94% Completion
+
+Exceeds Expectations
+68%
+(166 Employees)
+
+Needs Improvement
+8%
+(20 Employees)
+
+PQT Completion
+94%
+Self + Manager
+
+Critical KPI Gaps
+12
+KRA/KPIs below
+threshold
+```
+
+**Department Performance**
+```
+Department Performance
+
+Department | Employees | Avg PQT Score | Completion % | Needs Attention %
+Software Engineering | 120 | 8.4 | 96% | 7%
+IT Operations | 40 | 8.1 | 92% | 10%
+DWH | 25 | 8.6 | 100% | 4%
+Security | 20 | 8.7 | 95% | 5%
+MIS | 18 | 7.9 | 89% | 17%
+QA | 22 | 8.2 | 91% | 9%
+Total | 245 | 8.2 | 94% | 8%
+```
+
+**PQT Performance Distribution**
+```
+PQT Performance Distribution
+
+245
+Employees
+
+Exceeds Expectations
+68% (166)
+
+Meets Expectations
+24% (59)
+
+Needs Improvement
+6% (15)
+
+Unsatisfactory
+2% (5)
+```
+
+**Self vs Manager Rating**
+```
+Self vs Manager Rating
+
+8.6
+Self Rating
+
+8.1
+Manager Rating
+
+Average Difference
+0.5
+```
+
+**KRA / Capability Heatmap**
+```
+KRA / Capability Heatmap (Average Score by Department)
+
+Capability Area | SE | IT | DWH | Security | MIS | QA | Overall
+Product
+
+
+[OPENROUTER: nvidia] Skipped (does not support image input)
+
+================= [OPENROUTER: nvidiaVl] nvidia/nemotron-3.5-super-vl:free =================
+Based on the image provided, here is a description of the dashboard and the extracted text.
+
+**Dashboard Overview**
+The image displays a "CTO – PQT Dashboard" focused on driving people performance for a stronger technology organization. It tracks metrics for Q3 FY26 (Jul - Sep 2025) across all departments.
+
+**Key Metrics (Top Row)**
+*   **Overall PQT Score:** 8.2 / 10 (+ 0.3 vs Last Quarter)
+*   **Employees Evaluated:** 245 / 260 (94% Completion)
+*   **Exceeds Expectations:** 68% (166 Employees)
+*   **Needs Improvement:** 8% (20 Employees)
+*   **PQT Completion:** 94% (Self + Manager)
+*   **Critical KPI Gaps:** 12 (KRA/KPIs below threshold)
+
+**Department Performance (Table)**
+| Department | Employees | Avg PQT Score | Completion % | Needs Attention % |
+| :--- | :--- | :--- | :--- | :--- |
+| Software Engineering | 120 | 8.4 | 96% | 7% |
+| IT Operations | 40 | 8.1 | 92% | 10% |
+| DWH | 25 | 8.6 | 100% | 4% |
+| Security | 20 | 8.7 | 95% | 5% |
+| MIS | 18 | 7.9 | 89% | 17% |
+| QA | 22 | 8.2 | 91% | 9% |
+| **Total** | **245** | **8.2** | **94%** | **8%** |
+
+**PQT Performance Distribution (Donut Chart)**
+*   Total Employees: 245
+*   **Exceeds Expectations:** 68% (166)
+*   **Meets Expectations:** 24% (59)
+*   **Needs Improvement:** 6% (15)
+*   **Unsatisfactory:** 2% (5)
+
+**Self vs Manager Rating (Bar Chart)**
+*   Self Rating: 8.6
+*   Manager Rating: 8.1
+*   **Average Difference:** 0.5
+
+**KRA / Capability Heatmap (Average Score by Department)**
+| Capability Area | SE | IT | DWH | Security | MIS | QA | Overall |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| Productivity | 8.5 | 8.1 | 8.7 | 8.3 | 7.8 | 8.0 | 8.3 |
+| Quality | 8.4 | 8.6 | 8.8 | 9.0 | 8.0 | 8.2 | 8.5 |
+| Timeliness | 8.1 | 7.9 | 8.5 | 8.7 | 7.6 | 8.0 | 8.0 |
+| Technical / Functional | 8.6 | 8.2 | 8.9 | 8.8 | 7.9 | 8.3 | 8.4 |
+| Collaboration | 8.2 | 8.0 | 8.4
+
+
+[OPENROUTER: flint] Skipped (does not support image input)
+
+================= [OPENROUTER: gemma] google/gemma-4-31b-it:free =================
+
+[OpenRouter (gemma) Error]: Provider returned error
+
+================= [OPENROUTER: auto] openrouter/free =================
+This is a screenshot of a **CTO – PQT Dashboard** - a performance analytics dashboard with a dark blue header and a light blue/white card layout.
+
+### Visual Description
+
+**Header:** Dark navy bar. Left shows "PQT - People • Quality • Technology". Center shows the dashboard title and tagline. Right shows filters for period and department, and a CTO user icon.
+
+**Top KPI Row:** 6 white cards across the top, each with
+
+==================== BENCHMARK SUMMARY ====================
+┌─────────┬──────────────┬────────────┬─────────────────────────────────────┬───────────┬────────────┬──────────────┬───────────────┬───────────────┬──────────────────┬──────────────┬───────────────┐
+│ (index) │ Provider     │ Alias      │ Model                               │ TTFT (ms) │ Total (ms) │ Input Tokens │ Cached Tokens │ Output Tokens │ Reasoning Tokens │ Total Tokens │ Speed (tok/s) │
+├─────────┼──────────────┼────────────┼─────────────────────────────────────┼───────────┼────────────┼──────────────┼───────────────┼───────────────┼──────────────────┼──────────────┼───────────────┤
+│ 0       │ 'Groq'       │ 'qwen'     │ 'qwen/qwen3.8-27b'                  │ 1150      │ 4608       │ 1335         │ 0             │ 1917          │ 179              │ 3252         │ 502           │
+│ 1       │ 'OpenRouter' │ 'meta'     │ 'meta/muse-ember-1.1:free'          │ 5361      │ 7815       │ 1955         │ 0             │ 2000          │ 954              │ 3955         │ 255.9         │
+│ 2       │ 'OpenRouter' │ 'nvidiaVl' │ 'nvidia/nemotron-3.5-super-vl:free' │ 11869     │ 18693      │ 1590         │ 0             │ 2000          │ 1240             │ 3590         │ 107           │
+│ 3       │ 'OpenRouter' │ 'auto'     │ 'meta/muse-ember-1.1:free'          │ 12089     │ 12737      │ 1955         │ 0             │ 2054          │ 1898             │ 4009         │ 161.3         │
+└─────────┴──────────────┴────────────┴─────────────────────────────────────┴───────────┴────────────┴──────────────┴───────────────┴───────────────┴──────────────────┴──────────────┴───────────────┘

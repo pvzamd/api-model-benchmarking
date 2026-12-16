@@ -1,0 +1,31 @@
+==================== ASKED QUESTION ====================
+Write a 4-sentence story about a developer fixing a production bug. Rules: (1) Do not use the letter 'e' anywhere in your response. (2) Each sentence must have exactly 6 words. (3) Include the word 'database' in the second sentence.
+========================================================
+
+
+=================== [GEMINI: hydrogen] gemini-4-hydrogen ===================
+I cannot complete this request because the rules contradict each other:
+
+* **Rule 1** forbids using the letter **'e'** anywhere in the response.
+* **Rule 3** requires using the word **'database'**, which contains the letter **'e'**. 
+
+If you would like to adjust one of the rules (for example, allowing "database" as an exception or replacing it with a word like "storage" or "records" without an 'e'—such as "disk"), I would be happy to write the story!
+
+
+=================== [GEMINI: flash] gemini-3.8-flash ===================
+Midnight alarms start sounding so loud. 
+Our database crash stops all work. 
+I run quick scripts to fix. 
+Now all runs smoothly until dawn.
+
+
+=================== [GEMINI: flashlite] gemini-3.5-flash-lite ===================
+
+[Gemini (flashlite) Error]: {"error":{"message":"{\n  \"error\": {\n    \"code\": 400,\n    \"message\": \"Invalid value at 'generation_config.thinking_config.thinking_level' (type.googleapis.com/google.ai.generativelanguage.v1.ThinkingConfig.ThinkingLevel), \\\"none\\\"\",\n    \"status\": \"INVALID_ARGUMENT\",\n    \"details\": [\n      {\n        \"@type\": \"type.googleapis.com/google.rpc.BadRequest\",\n        \"fieldViolations\": [\n          {\n            \"field\": \"generation_config.thinking_config.thinking_level\",\n            \"description\": \"Invalid value at 'generation_config.thinking_config.thinking_level' (type.googleapis.com/google.ai.generativelanguage.v1.ThinkingConfig.ThinkingLevel), \\\"none\\\"\"\n          }\n        ]\n      }\n    ]\n  }\n}\n","code":400,"status":"Bad Request"}}
+==================== BENCHMARK SUMMARY ====================
+┌─────────┬──────────┬────────────┬─────────────────────┬───────────┬────────────┬──────────────┬───────────────┬───────────────┬──────────────────┬──────────────┬───────────────┐
+│ (index) │ Provider │ Alias      │ Model               │ TTFT (ms) │ Total (ms) │ Input Tokens │ Cached Tokens │ Output Tokens │ Reasoning Tokens │ Total Tokens │ Speed (tok/s) │
+├─────────┼──────────┼────────────┼─────────────────────┼───────────┼────────────┼──────────────┼───────────────┼───────────────┼──────────────────┼──────────────┼───────────────┤
+│ 0       │ 'Gemini' │ 'hydrogen' │ 'gemini-4-hydrogen' │ 3245      │ 3766       │ 93           │ 0             │ 115           │ 400              │ 608          │ 30.5          │
+│ 1       │ 'Gemini' │ 'flash'    │ 'gemini-3.8-flash'  │ 25908     │ 26140      │ 60           │ 0             │ 34            │ 3358             │ 3452         │ 1.3           │
+└─────────┴──────────┴────────────┴─────────────────────┴───────────┴────────────┴──────────────┴───────────────┴───────────────┴──────────────────┴──────────────┴───────────────┘

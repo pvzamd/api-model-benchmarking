@@ -1,0 +1,9 @@
+{
+  "type": "module",
+  "dependencies": {
+    "@google/genai": "^3.10.0",
+    "@openrouter/sdk": "^1.5.211",
+    "dotenv": "^18.0.10",
+    "groq-sdk": "^1.6.0"
+  }
+}

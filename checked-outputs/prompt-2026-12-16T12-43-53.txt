@@ -1,0 +1,16 @@
+==================== ASKED QUESTION ====================
+A farmer wants to cross a river with a wolf, a goat, and a cabbage. His boat can hold himself plus three items at the same time. What is the minimum number of river crossings required to get everyone across safely?
+========================================================
+
+
+=================== [GEMINI: flash] gemini-3.8-flash ===================
+The minimum number of river crossings required is **1**. 
+
+Since the boat can hold the farmer plus **three items** at the same time, the farmer can simply take the wolf, the goat, and the cabbage all in one trip. Because the farmer is present the entire time, none of the items are left unattended, so they all cross safely together in a single crossing.
+
+==================== BENCHMARK SUMMARY ====================
+┌─────────┬──────────┬─────────┬────────────────────┬───────────┬────────────┬──────────────┬───────────────┬───────────────┬──────────────────┬──────────────┬───────────────┐
+│ (index) │ Provider │ Alias   │ Model              │ TTFT (ms) │ Total (ms) │ Input Tokens │ Cached Tokens │ Output Tokens │ Reasoning Tokens │ Total Tokens │ Speed (tok/s) │
+├─────────┼──────────┼─────────┼────────────────────┼───────────┼────────────┼──────────────┼───────────────┼───────────────┼──────────────────┼──────────────┼───────────────┤
+│ 0       │ 'Gemini' │ 'flash' │ 'gemini-3.8-flash' │ 115074    │ 115386     │ 47           │ 0             │ 77            │ 0                │ 124          │ 0.7           │
+└─────────┴──────────┴─────────┴────────────────────┴───────────┴────────────┴──────────────┴───────────────┴───────────────┴──────────────────┴──────────────┴───────────────┘
