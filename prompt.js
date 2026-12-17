@@ -51,5 +51,5 @@ let visualChecks = `Analyze the attached dashboard and answer these four checks 
 
 // falsePremise, logicPuzzle, classicVariant, hiddenInjection, strictOutput
 // visualChecks: turn image on
-export const prompt = visualChecks
+export const prompt = falsePremise
 

@@ -1,0 +1,15 @@
+curl --location 'https://api.groq.com/openai/v1/chat/completions' \
+--header 'Authorization: Bearer {{GROQ_API_KEY}}' \
+--header 'Content-Type: application/json' \
+--data-raw '{
+  "model": "qwen/qwen3.8-27b",
+  "messages": [
+    {
+      "role": "user",
+      "content": "Analyze the attached dashboard and answer these four checks strictly in a Markdown table:\n1. Discrepancy Check: Compare the \u0027Needs Improvement\u0027 count in the top KPI card against the \u0027PQT Performance Distribution\u0027 donut chart. Do the numbers match?\n2. Weighted Math Check: Using the \u0027Department Performance\u0027 table, calculate the weighted average of \u0027Avg PQT Score\u0027 across the 6 departments (weighted by \u0027Employees\u0027). Compare your calculated result against the \u0027Total\u0027 row (8.2).\n3. Heatmap Row Check: In the \u0027KRA / Capability Heatmap\u0027, list every cell in the \u0027Timeliness\u0027 row that is strictly below 8.0, and state whether the \u0027Overall\u0027 value (8.0) is the exact unweighted average of the 6 department scores in that row.\n4. Timeline Check: Compare the selected period in the top-right dropdown filter with the \u0027Last Updated\u0027 timestamp at the bottom right and the x-axis of the \u0027PQT Trend\u0027 chart. Identify any logical date conflicts."
+    }
+  ],
+  "max_tokens": 900,
+  "reasoning_effort": "low",
+  "stream": false
+}'
